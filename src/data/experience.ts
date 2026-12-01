@@ -10,6 +10,14 @@ export type Entry = {
 
 export const work: Entry[] = [
   {
+    title: "Core Mechanical Team Member",
+    org: "Waterloo Underwater Technology Team",
+    location: "Waterloo, ON",
+    period: "Sep 2026 – Present",
+    summary:
+      "Designing the mechanical side of an autonomous underwater robot for the international MATE ROV competition — modelling the chassis and components in SOLIDWORKS, prototyping, and waterproofing the build alongside the electrical team.",
+  },
+  {
     title: "Architectural Assistant",
     org: "ArchiFad Architecture and Interior Design",
     location: "Aurora, ON",
