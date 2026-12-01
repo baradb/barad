@@ -21,12 +21,16 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://baradbadri.com"),
   title: { default: site.name, template: `%s · ${site.name}` },
   description: `${site.name}: projects and interests.`,
+  alternates: { canonical: "/" },
   openGraph: {
     title: site.name,
     description: `${site.name}: projects and interests.`,
     type: "website",
+    url: "https://baradbadri.com",
+    siteName: site.name,
   },
 };
 
