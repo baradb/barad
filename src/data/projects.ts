@@ -52,18 +52,6 @@ export const current: Project[] = [
 
 export const projects: Project[] = [
   {
-    name: "Automated Track Switching System",
-    period: "Dec 2026",
-    description:
-      "A servo-actuated track switching mechanism compatible with commercial Hot Wheels track, built for Spin Master.",
-    tools: ["ESP32", "CAD", "C++"],
-    highlights: [
-      "Programmed an ESP32 to coordinate two servo motors through timed, button-triggered control sequences",
-      "Tuned the track geometry through iterative prototyping: zero derailments across 7 validation trials, ~89% average velocity retention",
-      "Co-authored an engineering design report for Spin Master covering methodology, CAD models, prototype iterations and results",
-    ],
-  },
-  {
     name: "Electromechanical Pinball Machine",
     period: "Jan 2026",
     description:
@@ -89,17 +77,6 @@ export const projects: Project[] = [
         width: 640,
         height: 488,
       },
-    ],
-  },
-  {
-    name: "Pneumatic Piston Engine Prototype",
-    period: "Jun 2025",
-    description:
-      "A functional two-cylinder pneumatic piston engine built from LEGO components, fabricated metal parts and a vacuum-driven pressure system.",
-    tools: ["AutoCAD", "Mechanical Design"],
-    highlights: [
-      "Designed supplementary mechanical components in AutoCAD to improve how the moving assemblies fit together",
-      "Implemented a multi-gear transmission to demonstrate variable torque and rotational speed through gear ratios",
     ],
   },
   {
