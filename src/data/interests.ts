@@ -96,6 +96,10 @@ export const interests: Interest[] = [
         label: "Favorite ingredient",
         text: "Thyme. It makes everything taste so much better.",
       },
+      {
+        label: "In the kitchen",
+        text: "Cooked the line at Shoeless Joe's Bar & Grill, working a brigade to turn out dishes fast and keep quality high.",
+      },
     ],
   },
   {

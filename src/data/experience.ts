@@ -10,12 +10,16 @@ export type Entry = {
 
 export const work: Entry[] = [
   {
-    title: "Core Mechanical Team Member",
-    org: "Waterloo Underwater Technology Team",
+    title: "Mechanical Team Lead",
+    org: "Waterloo Underwater Technology Team (WUTT)",
     location: "Waterloo, ON",
     period: "Sep 2026 – Present",
-    summary:
-      "Designing the mechanical side of an autonomous underwater robot for the international MATE ROV competition — modelling the chassis and components in SOLIDWORKS, prototyping, and waterproofing the build alongside the electrical team.",
+    highlights: [
+      "Leading the mechanical development of an underwater robotic vehicle for the international MATE ROV competition",
+      "Designing mechanical assemblies and structural components in SOLIDWORKS, considering manufacturability, component integration and underwater operating conditions",
+      "Collaborating on the integration of ESP32, Arduino and Raspberry Pi hardware within the vehicle's mechanical architecture",
+      "Developing a minimum viable prototype focused on waterproofing, electronics protection and system reliability",
+    ],
   },
   {
     title: "Architectural Assistant",
@@ -23,19 +27,9 @@ export const work: Entry[] = [
     location: "Aurora, ON",
     period: "Jan 2025 – Jun 2025",
     highlights: [
-      "Created mechanical designs and floor plans in AutoCAD, SOLIDWORKS and Fusion 360",
-      "Researched the materials, components and tools needed to prototype designs",
-      "Communicated with clients to make sure designs met their expectations",
-    ],
-  },
-  {
-    title: "Chef",
-    org: "Shoeless Joes",
-    location: "Richmond Hill, ON",
-    period: "Apr 2026 – Sep 2026",
-    highlights: [
-      "Worked alongside a kitchen brigade to create dishes and keep food quality high for customers",
-      "Prepared, handled and stored food",
+      "Developed technical drawings, floor plans and mechanical designs using AutoCAD, SOLIDWORKS and Fusion 360",
+      "Evaluated materials, components and fabrication methods to support design feasibility and prototype development",
+      "Collaborated directly with clients to translate project requirements into practical design solutions and refine deliverables based on feedback",
     ],
   },
 ];

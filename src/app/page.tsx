@@ -36,9 +36,12 @@ export default function Home() {
             See projects
             <Icon name="arrow-up-right" />
           </Link>
-          <Link href="/resume" className={quietLink} aria-label="Resume">
+          <Link
+            href="/resume"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent pr-3.5 pl-4 text-sm font-medium text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.98]"
+          >
+            Resume
             <Icon name="file-text" />
-            <span className={slideLabel}>Resume</span>
           </Link>
           <a
             href={site.linkedin}

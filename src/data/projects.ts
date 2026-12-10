@@ -23,14 +23,20 @@ export const current: Project[] = [
     name: "Autonomous Underwater Robot",
     period: "In progress",
     description:
-      "As part of the Waterloo Underwater Technology Team, we're creating an autonomous underwater robot to compete in the MATE ROV competition.",
+      "As Mechanical Team Lead on the Waterloo Underwater Technology Team, I'm leading the mechanical development of an underwater robotic vehicle for the international MATE ROV competition.",
+    tools: ["SOLIDWORKS", "ESP32", "Arduino", "Raspberry Pi"],
+    highlights: [
+      "Designing mechanical assemblies and structural components in SOLIDWORKS for manufacturability and underwater operating conditions",
+      "Integrating ESP32, Arduino and Raspberry Pi hardware into the vehicle's mechanical architecture",
+      "Building a minimum viable prototype focused on waterproofing, electronics protection and system reliability",
+    ],
     media: [
       {
         type: "image",
-        src: "/projects/wutt-clamp.jpg",
-        alt: "A black 3D-printed clamp around a clear acrylic tube on a wooden workbench",
-        width: 1200,
-        height: 1600,
+        src: "/projects/wutt-robot.jpg",
+        alt: "The underwater robot's aluminium-extrusion frame on a workshop floor, with blue thrusters, a sealed electronics tube and wiring",
+        width: 1600,
+        height: 2133,
       },
       {
         type: "video",
@@ -46,15 +52,26 @@ export const current: Project[] = [
 
 export const projects: Project[] = [
   {
-    name: "Pinball Machine",
-    period: "Dec 2025 – Jan 2026",
+    name: "Automated Track Switching System",
+    period: "Dec 2026",
     description:
-      "A fully functioning pinball machine with poppers, electronic obstacles and a working point system.",
-    tools: ["AutoCAD", "SOLIDWORKS", "TinkerCAD"],
+      "A servo-actuated track switching mechanism compatible with commercial Hot Wheels track, built for Spin Master.",
+    tools: ["ESP32", "CAD", "C++"],
     highlights: [
-      "Programmed an Arduino to drive solenoids, conductors and other components",
-      "Built the frame and parts from scrap wood, scrap metal and 3D printing",
-      "LEDs react to the ball's movement through the Arduino",
+      "Programmed an ESP32 to coordinate two servo motors through timed, button-triggered control sequences",
+      "Tuned the track geometry through iterative prototyping: zero derailments across 7 validation trials, ~89% average velocity retention",
+      "Co-authored an engineering design report for Spin Master covering methodology, CAD models, prototype iterations and results",
+    ],
+  },
+  {
+    name: "Electromechanical Pinball Machine",
+    period: "Jan 2026",
+    description:
+      "A fully functional pinball machine with electromechanical actuators, interactive obstacles and an electronic scoring system.",
+    tools: ["SOLIDWORKS", "Arduino", "AutoCAD"],
+    highlights: [
+      "Built an Arduino control system coordinating solenoids, game components and dynamic LED lighting in response to gameplay",
+      "Fabricated structural and mechanical parts with 3D printing, woodworking and metal fabrication",
     ],
     media: [
       {
@@ -72,6 +89,17 @@ export const projects: Project[] = [
         width: 640,
         height: 488,
       },
+    ],
+  },
+  {
+    name: "Pneumatic Piston Engine Prototype",
+    period: "Jun 2025",
+    description:
+      "A functional two-cylinder pneumatic piston engine built from LEGO components, fabricated metal parts and a vacuum-driven pressure system.",
+    tools: ["AutoCAD", "Mechanical Design"],
+    highlights: [
+      "Designed supplementary mechanical components in AutoCAD to improve how the moving assemblies fit together",
+      "Implemented a multi-gear transmission to demonstrate variable torque and rotational speed through gear ratios",
     ],
   },
   {

@@ -10,5 +10,5 @@ export const site = {
   // /resume shows public/resume.png (a picture of the PDF) with a button to download
   // public/resume.pdf. If you change the PDF, the PNG needs regenerating from it.
   resume: "/resume.pdf",
-  resumeImage: { src: "/resume.png", width: 1836, height: 2376 },
+  resumeImage: { src: "/resume.png", width: 1786, height: 2526 },
 };
