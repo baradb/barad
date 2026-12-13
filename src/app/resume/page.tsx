@@ -33,7 +33,7 @@ export default function ResumePage() {
           {hasPdf && (
             <a
               href={site.resume}
-              download="BaradBadri_Resume.pdf"
+              download="Barad_Badri_Resume.pdf"
               className={quietLink}
               aria-label="Download resume PDF"
             >
