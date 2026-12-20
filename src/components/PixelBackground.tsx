@@ -49,48 +49,6 @@ export function PixelBackground() {
     let cols = 0;
     let rows = 0;
     let dpr = 1;
-    // Parallax pixel-forest layers along the bottom (dark mode): each is a column
-    // heightmap in grid units. Back layers are fainter, shorter and sit higher.
-    const FCELL = 8; // forest pixel size
-    type Forest = { heights: number[]; baseY: number; alpha: number; color: string };
-    let forest: Forest[] = [];
-    function buildForest() {
-      // Deterministic per layer so it never flickers between frames/resizes.
-      const layers = [
-        { treeMin: 3, treeMax: 7, gap: 1.4, baseFrac: 0.78, alpha: 0.1, seed: 11 },
-        { treeMin: 5, treeMax: 11, gap: 1.2, baseFrac: 0.86, alpha: 0.15, seed: 29 },
-        { treeMin: 8, treeMax: 18, gap: 1.0, baseFrac: 0.95, alpha: 0.22, seed: 47 },
-      ];
-      const fcols = Math.ceil(w / FCELL) + 1;
-      forest = layers.map((L) => {
-        let s = L.seed;
-        const rnd = () => {
-          // small LCG — stable for a given seed
-          s = (s * 1103515245 + 12345) & 0x7fffffff;
-          return s / 0x7fffffff;
-        };
-        const heights = new Array(fcols).fill(0);
-        let x = 0;
-        while (x < fcols) {
-          const tw = Math.round(L.treeMin + rnd() * (L.treeMax - L.treeMin)); // tree half-width in cells
-          const peak = Math.round(tw * (1.1 + rnd() * 0.7)); // tree height
-          const cx = x + tw;
-          for (let i = -tw; i <= tw; i++) {
-            const col = cx + i;
-            if (col < 0 || col >= fcols) continue;
-            const hgt = Math.max(0, peak - Math.abs(i) * 2); // triangle
-            if (hgt > heights[col]) heights[col] = hgt;
-          }
-          x += Math.round(tw * 2 * L.gap) + 1;
-        }
-        return {
-          heights,
-          baseY: h * L.baseFrac,
-          alpha: L.alpha,
-          color: base,
-        };
-      });
-    }
     function resize() {
       if (!canvas || !ctx) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -101,7 +59,6 @@ export function PixelBackground() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cols = Math.ceil(w / CELL) + 1;
       rows = Math.ceil(h / CELL) + 1;
-      buildForest();
     }
 
     const twinkles: Twinkle[] = [];
@@ -140,18 +97,6 @@ export function PixelBackground() {
       for (let x = 0; x < cols; x++) {
         for (let y = 0; y < rows; y++) {
           ctx.fillRect(x * CELL, y * CELL, 1.4, 1.4);
-        }
-      }
-
-      // Faint parallax pixel-forest along the bottom, back-to-front, for depth.
-      for (const layer of forest) {
-        ctx.fillStyle = rgba(layer.color, layer.alpha);
-        for (let c = 0; c < layer.heights.length; c++) {
-          const hgt = layer.heights[c];
-          if (hgt <= 0) continue;
-          const topY = layer.baseY - hgt * FCELL;
-          // one tall rect per column reads as a crisp pixel treeline
-          ctx.fillRect(c * FCELL, topY, FCELL - 1, layer.baseY - topY);
         }
       }
       if (mx > -9000) {
@@ -293,12 +238,8 @@ export function PixelBackground() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 h-full w-full"
       style={{
-        // Visible at top (stars) and bottom (treeline), gently quieted through the
-        // middle band where text sits. Works for both themes.
-        maskImage:
-          "linear-gradient(to bottom, black 0%, rgba(0,0,0,0.5) 32%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0.75) 82%, black 100%)",
-        WebkitMaskImage:
-          "linear-gradient(to bottom, black 0%, rgba(0,0,0,0.5) 32%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0.75) 82%, black 100%)",
+        maskImage: "radial-gradient(ellipse 120% 95% at 50% 0%, black 30%, transparent 92%)",
+        WebkitMaskImage: "radial-gradient(ellipse 120% 95% at 50% 0%, black 30%, transparent 92%)",
       }}
     />
   );
