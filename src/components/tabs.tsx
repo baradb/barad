@@ -50,11 +50,18 @@ export function TabGroup({
       const indicator = indicatorRef.current;
       const label = labelRefs.current[target];
       if (!container || !indicator || !label) return;
-      const c = container.getBoundingClientRect();
-      const l = label.getBoundingClientRect();
+      // Measure with layout boxes (offsetLeft/offsetWidth), not getBoundingClientRect:
+      // those ignore any transform the label is running (e.g. the click hop), so the
+      // underline never jumps vertically or stutters mid-animation.
+      let left = 0;
+      let node: HTMLElement | null = label;
+      while (node && node !== container) {
+        left += node.offsetLeft;
+        node = node.offsetParent as HTMLElement | null;
+      }
       if (!animate) indicator.style.transition = "none";
-      indicator.style.transform = `translate(${l.left - c.left}px, ${l.bottom - c.top}px)`;
-      indicator.style.width = `${l.width}px`;
+      indicator.style.transform = `translateX(${left}px)`;
+      indicator.style.width = `${label.offsetWidth}px`;
       indicator.style.backgroundColor =
         target === selected ? "var(--accent)" : "var(--faint)";
       if (!animate) {
@@ -101,7 +108,7 @@ export function TabGroup({
         <span
           ref={indicatorRef}
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 h-0.5 w-0 rounded-full bg-accent opacity-0 transition-[transform,width,background-color] duration-300 [transition-timing-function:var(--ease-out)] motion-reduce:transition-none"
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-0 rounded-full bg-accent opacity-0 transition-[transform,width,background-color] duration-300 [transition-timing-function:var(--ease-out)] motion-reduce:transition-none"
         />
       </div>
     </TabsContext>

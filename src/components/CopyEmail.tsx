@@ -36,9 +36,6 @@ export function CopyEmail({
     timer.current = window.setTimeout(() => setCopied(false), RESET_MS);
   }
 
-  const label =
-    "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 motion-reduce:transition-none";
-
   return (
     <>
       <button
@@ -48,19 +45,7 @@ export function CopyEmail({
         className={`cursor-pointer ${className}`}
       >
         <Icon name={copied ? "check" : "mail"} />
-        <span className={labelClassName}>
-          <span className="inline-grid text-left">
-            <span aria-hidden="true" className={`${label} ${copied ? "invisible opacity-0" : ""}`}>
-              {email}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`${label} text-accent ${copied ? "" : "invisible opacity-0"}`}
-            >
-              Copied
-            </span>
-          </span>
-        </span>
+        <span className={labelClassName}>{copied ? <span className="text-accent">Copied</span> : email}</span>
       </button>
       <span role="status" className="sr-only">
         {copied ? "Email address copied" : ""}

@@ -1,44 +1,78 @@
 @import "tailwindcss";
 
-/* Design tokens. Single light theme: pastel periwinkle ground, deep indigo ink.
-   Text pairs against --background: foreground ~13:1, muted ~7:1, faint ~4.8:1,
-   accent ~5:1. */
+/*
+  Barad Badri — redesign. Visual world: an engineering notebook / blueprint.
+  Warm paper in light, deep graphite in dark, one confident blue-violet accent.
+  Monospace is used honestly for metadata (section tags, part numbers, coords),
+  never as costume. A faint drafting grid sits under everything.
+
+  Two themes, switched by `.dark` on <html> (ThemeToggle persists the choice;
+  first visit follows prefers-color-scheme). Tokens are tuned for contrast:
+  foreground ≥ 13:1, muted ≥ 7:1, faint ≥ 4.6:1, accent ≥ 4.5:1 on ground.
+*/
 :root {
-  --background: oklch(0.928 0.03 283.7);
-  --surface: oklch(0.965 0.016 286.1);
-  --track: oklch(0.885 0.044 282.6);
-  --rule: oklch(0.838 0.056 282.9);
-  --foreground: oklch(0.257 0.073 282.2);
-  --muted: oklch(0.415 0.089 283.5);
-  --faint: oklch(0.503 0.083 284.7);
-  --accent: oklch(0.502 0.208 277.7);
-  --accent-hover: oklch(0.446 0.201 276.8);
-  --on-accent: oklch(0.976 0.012 286.2);
-  --shadow: oklch(0 0 0 / 0.07);
+  --background: oklch(0.971 0.006 95);      /* warm paper */
+  --surface: oklch(0.995 0.004 95);         /* raised cards */
+  --surface-2: oklch(0.945 0.008 95);       /* inset / track */
+  --rule: oklch(0.882 0.01 95);             /* hairlines */
+  --rule-strong: oklch(0.8 0.012 95);
+  --foreground: oklch(0.23 0.012 265);      /* near-black ink */
+  --muted: oklch(0.44 0.015 265);
+  --faint: oklch(0.56 0.018 265);
+  --accent: oklch(0.52 0.19 272);           /* blue-violet */
+  --accent-hover: oklch(0.46 0.19 272);
+  --accent-soft: oklch(0.52 0.19 272 / 0.12);
+  --on-accent: oklch(0.99 0.004 95);
+  --grid-line: oklch(0.23 0.012 265 / 0.045);
+  --shadow-color: 265 30% 12%;
+  --shadow: oklch(0.23 0.012 265 / 0.12);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  color-scheme: light;
+}
+
+.dark {
+  --background: oklch(0.205 0.012 265);     /* deep graphite */
+  --surface: oklch(0.248 0.014 265);
+  --surface-2: oklch(0.29 0.016 265);
+  --rule: oklch(0.34 0.016 265);
+  --rule-strong: oklch(0.42 0.02 265);
+  --foreground: oklch(0.93 0.008 95);
+  --muted: oklch(0.73 0.012 265);
+  --faint: oklch(0.62 0.016 265);
+  --accent: oklch(0.72 0.15 272);           /* lifted for dark ground */
+  --accent-hover: oklch(0.79 0.14 272);
+  --accent-soft: oklch(0.72 0.15 272 / 0.16);
+  --on-accent: oklch(0.18 0.012 265);
+  --grid-line: oklch(0.93 0.008 95 / 0.05);
+  --shadow-color: 265 50% 2%;
+  --shadow: oklch(0 0 0 / 0.5);
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
-  --color-track: var(--track);
+  --color-surface-2: var(--surface-2);
   --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html {
   background: var(--background);
-  color-scheme: light;
-  /* No visible scrollbar. Wheel, touch and keyboard scrolling work as before. */
   scrollbar-width: none;
+  /* Theme change cross-fades rather than snapping. */
+  transition: background-color 0.4s var(--ease-out);
 }
-
 html::-webkit-scrollbar {
   display: none;
 }
@@ -49,40 +83,18 @@ body {
   font-kerning: normal;
   caret-color: var(--accent);
   -webkit-font-smoothing: antialiased;
+  transition: color 0.4s var(--ease-out);
 }
 
-/* Site-wide plus-sign (crosshair) mouse cursor. SVG data URI, 24x24, hotspot in
-   the centre (12 12) so the crossing point sits on the pointed-at pixel. Applied
-   to everything, including links/buttons, so the pointer stays a plus everywhere.
-   Text fields keep the normal text caret for editing. */
-*,
-*::before,
-*::after {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg stroke='%235b3fd6' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='12' y1='4' x2='12' y2='20'/%3E%3Cline x1='4' y1='12' x2='20' y2='12'/%3E%3C/g%3E%3C/svg%3E")
-      12 12,
-    crosshair;
-}
-
-input,
-textarea,
-[contenteditable="true"] {
-  cursor: text;
-}
-
-/* While the mouse button is held (class toggled on <html> by ClickSound), the
-   plus's legs shrink inward so it looks like it's being pressed. Same hotspot. */
-html.cursor-press,
-html.cursor-press *,
-html.cursor-press *::before,
-html.cursor-press *::after {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg stroke='%235b3fd6' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='12' y1='8' x2='12' y2='16'/%3E%3Cline x1='8' y1='12' x2='16' y2='12'/%3E%3C/g%3E%3C/svg%3E")
-      12 12,
-    crosshair;
-}
-html.cursor-press input,
-html.cursor-press textarea,
-html.cursor-press [contenteditable="true"] {
-  cursor: text;
+/* Elements that carry a themed color ease between the two palettes. */
+a,
+button,
+.themed {
+  transition:
+    color 0.3s var(--ease-out),
+    background-color 0.3s var(--ease-out),
+    border-color 0.3s var(--ease-out),
+    opacity 0.2s var(--ease-out);
 }
 
 h1,
@@ -90,10 +102,23 @@ h2,
 h3 {
   text-wrap: balance;
 }
-
 p,
 li {
   text-wrap: pretty;
+}
+
+/* Monospace metadata: section tags, part numbers, coordinates. */
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0.02em;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 ::selection {
@@ -101,225 +126,87 @@ li {
   color: var(--on-accent);
 }
 
-/* Links inherit color from Tailwind's reset; don't override their classes here. */
-/* Motion tokens: one ease-out curve; feedback ~150ms, entrances 200-400ms. */
-
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+  border-radius: 2px;
 }
 
-/* The one authored moment: the name types itself (TypedName), then the rest rises in. */
-@keyframes caret-blink {
-  0%,
-  49.99% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
+/* ---- Drafting grid: the signature ground, faint under everything ---- */
+.draft-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, black 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, black 30%, transparent 85%);
 }
 
+/* ---- Entrance: sections rise in once, exponential ease-out ---- */
 @keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.6s var(--ease-out) both;
+}
+.panel-in {
+  animation: rise 0.25s var(--ease-out) both;
 }
 
-/* Hard on/off blink, like the text caret in a document. */
+/* Blinking document caret for the typed name. */
+@keyframes caret-blink {
+  0%, 49.99% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
 .caret {
   animation: caret-blink 1.06s step-end infinite;
 }
-
-.rise {
-  animation: rise 0.4s var(--ease-out) both;
-}
-
-/* The home entrance waits for the typed name, but only on the first visit. TypedName sets
-   data-intro-done on <html> once typing ends; after that, returning to About is instant. */
 .intro {
   animation-delay: var(--intro-delay, 0ms);
 }
-
 html[data-intro-done] .intro {
   animation-delay: 0ms;
 }
 
-.panel-in {
-  animation: rise 0.2s var(--ease-out) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .caret {
-    display: none;
-  }
-  .rise,
-  .panel-in {
-    animation: none;
-  }
-}
-
-/* Ambient idle background: dot grid + slow drifting periwinkle blobs. */
-.ambient-dots {
-  background-image: radial-gradient(
-    var(--faint) 1.4px,
-    transparent 1.9px
-  );
-  background-size: 24px 24px;
-  opacity: 0.2;
-  /* Fade the dots out behind the central column so text sits on calm space,
-     but keep them clearly visible across the margins. */
-  mask-image: radial-gradient(ellipse 46% 52% at 50% 40%, transparent 48%, black 100%);
-  -webkit-mask-image: radial-gradient(ellipse 46% 52% at 50% 40%, transparent 48%, black 100%);
-}
-
-.ambient-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  will-change: transform;
-}
-
-.ambient-blob-1 {
-  top: -12%;
-  left: -8%;
-  width: 46vw;
-  height: 46vw;
-  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
-  opacity: 0.5;
-  animation: ambient-drift-1 34s ease-in-out infinite alternate;
-}
-
-.ambient-blob-2 {
-  bottom: -16%;
-  right: -10%;
-  width: 52vw;
-  height: 52vw;
-  background: radial-gradient(circle, var(--accent-hover) 0%, transparent 70%);
-  opacity: 0.44;
-  animation: ambient-drift-2 42s ease-in-out infinite alternate;
-}
-
-.ambient-blob-3 {
-  top: 26%;
-  right: 16%;
-  width: 36vw;
-  height: 36vw;
-  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
-  opacity: 0.32;
-  animation: ambient-drift-3 50s ease-in-out infinite alternate;
-}
-
-/* Bouncers: anchored top-left, they translate across the viewport and reverse
-   direction at each wall. Travel range keeps the blob core on screen (viewport
-   minus the blob's own size). Linear timing reads as a steady, slow drift. */
-.ambient-blob-4 {
-  top: 0;
-  left: 0;
-  width: 34vw;
-  height: 34vw;
-  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
-  opacity: 0.4;
-  animation: ambient-bounce-4 38s linear infinite;
-}
-
-.ambient-blob-5 {
-  top: 0;
-  left: 0;
-  width: 30vw;
-  height: 30vw;
-  background: radial-gradient(circle, var(--accent-hover) 0%, transparent 70%);
-  opacity: 0.36;
-  animation: ambient-bounce-5 46s linear infinite;
-}
-
-@keyframes ambient-drift-1 {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(12vw, 8vh) scale(1.15);
-  }
-}
-
-@keyframes ambient-drift-2 {
-  from {
-    transform: translate(0, 0) scale(1.1);
-  }
-  to {
-    transform: translate(-14vw, -6vh) scale(1);
-  }
-}
-
-@keyframes ambient-drift-3 {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(-8vw, 10vh) scale(1.2);
-  }
-}
-
-/* Bounce paths: each leg carries the blob to a wall, then it heads off another
-   way. Start and end match so the loop is seamless. */
-@keyframes ambient-bounce-4 {
-  0% {
-    transform: translate(2vw, 4vh);
-  }
-  25% {
-    transform: translate(64vw, 20vh);
-  }
-  50% {
-    transform: translate(40vw, 64vh);
-  }
-  75% {
-    transform: translate(6vw, 38vh);
-  }
-  100% {
-    transform: translate(2vw, 4vh);
-  }
-}
-
-@keyframes ambient-bounce-5 {
-  0% {
-    transform: translate(66vw, 6vh);
-  }
-  25% {
-    transform: translate(10vw, 30vh);
-  }
-  50% {
-    transform: translate(48vw, 66vh);
-  }
-  75% {
-    transform: translate(68vw, 44vh);
-  }
-  100% {
-    transform: translate(66vw, 6vh);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-blob {
-    animation: none;
-  }
-}
-
-/* Name letters: a smooth lift driven by JS hover state. The springy ease makes
-   each letter rise and settle with a little bounce as the pointer glides across.
-   The click wave is driven imperatively with the Web Animations API (see TypedName). */
+/* Name letters lift on hover (JS-driven); click wave via WAAPI (see TypedName). */
 .name-letter {
   display: inline-block;
-  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.32s var(--spring);
   will-change: transform;
 }
+
+/* Hero schematic draws itself in, then idles. */
+@keyframes draw-line {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(0.4deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .name-letter {
-    transition: none;
-  }
+  html, body, a, button, .themed { transition: none; }
+  .caret { display: none; }
+  .rise, .panel-in, .name-letter { animation: none; transition: none; }
+  .hero-schematic * { animation: none !important; stroke-dashoffset: 0 !important; }
+}
+
+/* ---- Theme swap: circle reveal via the View Transitions API ---- */
+/* The toggle animates ::view-transition-new(root) as a growing circle; keep the
+   old snapshot static underneath and let the new one clip in on top. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
 }

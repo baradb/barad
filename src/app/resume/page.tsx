@@ -10,12 +10,9 @@ export const metadata: Metadata = {
   title: "Resume",
 };
 
-// Download link styled like the home social icons: just the icon, with a label
-// that slides open on hover or keyboard focus.
+// Download link: a bordered button matching the new world.
 const quietLink =
-  "group inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-muted transition-colors hover:text-foreground focus-visible:text-foreground";
-const slideLabel =
-  "max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-[max-width,opacity] duration-[650ms] ease-out group-hover:max-w-[12rem] group-hover:opacity-100 group-focus-visible:max-w-[12rem] group-focus-visible:opacity-100 motion-reduce:transition-none";
+  "group inline-flex min-h-11 items-center gap-2 rounded-lg border border-rule px-3.5 text-sm font-medium text-foreground transition-colors hover:border-rule-strong hover:bg-surface-2";
 
 const inPublic = (url: string) =>
   existsSync(path.join(process.cwd(), "public", url.replace(/^\//, "")));
@@ -28,8 +25,13 @@ export default function ResumePage() {
   return (
     <div>
       <FadeIn>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h1 className="text-3xl font-medium">Resume</h1>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <p className="tag mb-3">04 / Document</p>
+            <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+              Resume
+            </h1>
+          </div>
           {hasPdf && (
             <a
               href={site.resume}
@@ -38,7 +40,7 @@ export default function ResumePage() {
               aria-label="Download resume PDF"
             >
               <Icon name="download" />
-              <span className={slideLabel}>Download PDF</span>
+              Download PDF
             </a>
           )}
         </div>
@@ -46,7 +48,7 @@ export default function ResumePage() {
 
       <FadeIn delay={80}>
         {hasImage ? (
-          <div className="mt-6 overflow-hidden rounded-xl border border-rule bg-white shadow-[0_6px_20px_-8px_var(--shadow)]">
+          <div className="themed mt-8 overflow-hidden rounded-xl border border-rule bg-white shadow-[0_18px_40px_-24px_hsl(var(--shadow-color)/0.5)]">
             <Image
               src={site.resumeImage.src}
               width={site.resumeImage.width}

@@ -27,7 +27,8 @@ export default function InterestsPage() {
   return (
     <div>
       <FadeIn>
-        <h1 className="text-3xl font-medium">Interests</h1>
+        <p className="tag mb-3">03 / Off the clock</p>
+        <h1 className="text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">Interests</h1>
       </FadeIn>
       <FadeIn delay={80}>
         <Suspense fallback={<SubTabs interests={interests} covers={{}} />}>
