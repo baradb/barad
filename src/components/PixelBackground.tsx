@@ -141,8 +141,40 @@ export function PixelBackground() {
       }
     }
 
-    // ---- Light: animated blueprint ----
+    // ---- Light: animated blueprint with a "reactor core" of rising cubes ----
     const SCAN_MS = 11000; // one scan sweep period
+    const LIFT_R = 130; // how far from the cursor cells rise into cubes
+    // Draw one isometric cube at grid cell (gx,gy) with a given height (0..1).
+    function cube(px: number, py: number, lift: number) {
+      if (!ctx || lift <= 0.01) return;
+      const s = GRID * 0.5; // cube footprint half-size
+      const hgt = lift * GRID * 0.9; // how tall it pops
+      const cx = px + GRID / 2;
+      const cyb = py + GRID / 2; // base centre
+      const cyt = cyb - hgt; // top centre
+      // top face (square), then left and right faces for depth
+      ctx.fillStyle = rgba(accent, 0.22 * lift);
+      ctx.fillRect(cx - s, cyt - s, s * 2, s * 2);
+      ctx.fillStyle = rgba(accent, 0.14 * lift); // left side
+      ctx.beginPath();
+      ctx.moveTo(cx - s, cyt - s);
+      ctx.lineTo(cx - s, cyb - s);
+      ctx.lineTo(cx - s, cyb + s);
+      ctx.lineTo(cx - s, cyt + s);
+      ctx.closePath();
+      ctx.fill();
+      // outline the top so the cube edge reads crisp
+      ctx.strokeStyle = rgba(accent, 0.4 * lift);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - s, cyt - s, s * 2, s * 2);
+      // vertical edges down to the base
+      ctx.beginPath();
+      ctx.moveTo(cx - s, cyt - s); ctx.lineTo(cx - s, cyb - s);
+      ctx.moveTo(cx + s, cyt - s); ctx.lineTo(cx + s, cyb - s);
+      ctx.moveTo(cx - s, cyt + s); ctx.lineTo(cx - s, cyb + s);
+      ctx.stroke();
+    }
+
     function drawBlueprint(now: number) {
       if (!ctx) return;
       // Faint drafting grid lines. Very low alpha so body text never fights them.
@@ -159,49 +191,36 @@ export function PixelBackground() {
       }
       ctx.stroke();
 
-      // A slow accent scan line sweeping left→right, with a soft leading glow.
+      // Scan line position (also lifts the cells it passes).
+      const scanX = !reduce ? ((now % SCAN_MS) / SCAN_MS) * (w + 160) - 80 : -9999;
       if (!reduce) {
-        const sx = ((now % SCAN_MS) / SCAN_MS) * (w + 160) - 80;
-        const grad = ctx.createLinearGradient(sx - 80, 0, sx + 40, 0);
+        const grad = ctx.createLinearGradient(scanX - 60, 0, scanX + 30, 0);
         grad.addColorStop(0, rgba(accent, 0));
-        grad.addColorStop(0.7, rgba(accent, 0.02));
-        grad.addColorStop(1, rgba(accent, 0.05));
+        grad.addColorStop(1, rgba(accent, 0.04));
         ctx.fillStyle = grad;
-        ctx.fillRect(sx - 80, 0, 120, h);
-        const gx = Math.round(sx / GRID) * GRID + 0.5;
-        ctx.strokeStyle = rgba(accent, 0.11);
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, h);
-        ctx.stroke();
+        ctx.fillRect(scanX - 60, 0, 90, h);
       }
 
-      // Cursor spotlight: brighten the grid lines within R of the pointer, and mark
-      // the nearest intersection with an accent "node".
-      if (mx > -9000) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(mx, my, R, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = rgba(accent, 0.2);
-        ctx.beginPath();
-        for (let x = Math.floor((mx - R) / GRID) * GRID; x <= mx + R; x += GRID) {
-          ctx.moveTo(x + 0.5, my - R);
-          ctx.lineTo(x + 0.5, my + R);
+      // Reactor core: grid cells rise into cubes near the cursor and under the scan
+      // line, so the field gains depth where the "reaction" passes over it. Only the
+      // cells near those sources are drawn (cheap).
+      const drawCellCubes = (centreX: number, centreY: number, radius: number, boost = 1) => {
+        const gx0 = Math.floor((centreX - radius) / GRID) * GRID;
+        const gx1 = centreX + radius;
+        const gy0 = Math.floor((centreY - radius) / GRID) * GRID;
+        const gy1 = centreY + radius;
+        for (let x = gx0; x <= gx1; x += GRID) {
+          for (let y = gy0; y <= gy1; y += GRID) {
+            const cx = x + GRID / 2;
+            const cy = y + GRID / 2;
+            const d = Math.hypot(cx - centreX, cy - centreY);
+            if (d > radius) continue;
+            const lift = (1 - d / radius) ** 1.6 * boost;
+            cube(x, y, lift);
+          }
         }
-        for (let y = Math.floor((my - R) / GRID) * GRID; y <= my + R; y += GRID) {
-          ctx.moveTo(mx - R, y + 0.5);
-          ctx.lineTo(mx + R, y + 0.5);
-        }
-        ctx.stroke();
-        ctx.restore();
-        const nx = Math.round(mx / GRID) * GRID;
-        const ny = Math.round(my / GRID) * GRID;
-        ctx.fillStyle = rgba(accent, 0.6);
-        ctx.fillRect(nx - 1.5, ny - 1.5, 3, 3);
-      }
+      };
+      if (mx > -9000) drawCellCubes(mx, my, LIFT_R, 1);
     }
 
     function draw(now: number) {

@@ -69,9 +69,9 @@ function Edge({ a, b, w = 2 }: { a: P; b: P; w?: number }) {
 }
 
 /** A flat ring (thruster) as a real bordered circle, placed and oriented in 3D. */
-function Ring({ pos, r = 15, face = "y" }: { pos: P; r?: number; face?: "y" | "z" }) {
-  // face "y": lies flat (normal points up); face "z": stands facing front/back.
-  const orient = face === "y" ? "rotateX(90deg)" : "";
+function Ring({ pos, r = 15, face = "y" }: { pos: P; r?: number; face?: "y" | "z" | "x" }) {
+  // face "y": lies flat; "z": faces front/back; "x": faces left/right.
+  const orient = face === "y" ? "rotateX(90deg)" : face === "x" ? "rotateY(90deg)" : "";
   return (
     <span
       style={{
@@ -88,6 +88,109 @@ function Ring({ pos, r = 15, face = "y" }: { pos: P; r?: number; face?: "y" | "z
         transform: `translate3d(${pos[0]}px, ${pos[1]}px, ${pos[2]}px) ${orient}`,
       }}
     />
+  );
+}
+
+/**
+ * A flat filled rectangular panel in 3D (the magenta buoyancy boards on top). Lies
+ * in the X–Z plane at height y, centred at (x, z), sized pw × pd.
+ */
+function Panel({
+  x,
+  y,
+  z,
+  pw,
+  pd,
+  color,
+}: {
+  x: number;
+  y: number;
+  z: number;
+  pw: number;
+  pd: number;
+  color: string;
+}) {
+  return (
+    <span
+      style={{
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: `${pw}px`,
+        height: `${pd}px`,
+        marginLeft: `${-pw / 2}px`,
+        marginTop: `${-pd / 2}px`,
+        background: color,
+        border: "1px solid rgba(0,0,0,0.25)",
+        transformStyle: "preserve-3d",
+        transform: `translate3d(${x}px, ${y}px, ${z}px) rotateX(90deg)`,
+      }}
+    />
+  );
+}
+
+/** A thruster: a ring with a small hub and cross blades, oriented like a Ring.
+ *  `yaw` adds an extra rotation about the vertical axis (for 45°-vectored mounts). */
+function Thruster({
+  pos,
+  r = 12,
+  face = "y",
+  yaw = 0,
+}: {
+  pos: P;
+  r?: number;
+  face?: "y" | "z" | "x";
+  yaw?: number;
+}) {
+  const base = face === "y" ? "rotateX(90deg)" : face === "x" ? "rotateY(90deg)" : "";
+  const orient = `rotateY(${yaw}deg) ${base}`;
+  return (
+    <span
+      style={{
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: `${r * 2}px`,
+        height: `${r * 2}px`,
+        marginLeft: `${-r}px`,
+        marginTop: `${-r}px`,
+        transformStyle: "preserve-3d",
+        transform: `translate3d(${pos[0]}px, ${pos[1]}px, ${pos[2]}px) ${orient}`,
+      }}
+    >
+      {/* outer duct */}
+      <span style={{ position: "absolute", inset: 0, border: "1.6px solid currentColor", borderRadius: "50%" }} />
+      {/* hub */}
+      <span
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: "50%",
+          width: `${r * 0.5}px`,
+          height: `${r * 0.5}px`,
+          margin: `${-r * 0.25}px 0 0 ${-r * 0.25}px`,
+          border: "1.4px solid currentColor",
+          borderRadius: "50%",
+        }}
+      />
+      {/* three blades */}
+      {[0, 60, 120].map((deg) => (
+        <span
+          key={deg}
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            width: `${r * 1.7}px`,
+            height: "1.2px",
+            marginLeft: `${-r * 0.85}px`,
+            background: "currentColor",
+            opacity: 0.8,
+            transform: `rotate(${deg}deg)`,
+          }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -182,16 +285,59 @@ export function HeroRov() {
           {boxEdges.map(([i, j], k) => (
             <Edge key={`e${k}`} a={corners[i]} b={corners[j]} />
           ))}
-          {/* centre electronics cylinder: two flat rings + vertical struts */}
-          <Ring pos={[0, -hh + 6, 0]} r={20} face="y" />
-          <Ring pos={[0, hh - 6, 0]} r={20} face="y" />
-          <Edge a={[-20, -hh + 6, 0]} b={[-20, hh - 6, 0]} w={1.6} />
-          <Edge a={[20, -hh + 6, 0]} b={[20, hh - 6, 0]} w={1.6} />
-          {/* four thruster rings standing at the lower corners */}
-          <Ring pos={[-hw, hh - 12, -hd + 16]} r={12} face="z" />
-          <Ring pos={[hw, hh - 12, -hd + 16]} r={12} face="z" />
-          <Ring pos={[-hw, hh - 12, hd - 16]} r={12} face="z" />
-          <Ring pos={[hw, hh - 12, hd - 16]} r={12} face="z" />
+
+          {/* extra extrusion crossbars so the frame reads as aluminium rail, not a bare box */}
+          <Edge a={[-hw, 0, -hd]} b={[-hw, 0, hd]} w={1.4} />
+          <Edge a={[hw, 0, -hd]} b={[hw, 0, hd]} w={1.4} />
+          <Edge a={[-hw, 0, -hd]} b={[hw, 0, -hd]} w={1.4} />
+          <Edge a={[-hw, 0, hd]} b={[hw, 0, hd]} w={1.4} />
+          {/* mid uprights along the long sides */}
+          <Edge a={[0, -hh, -hd]} b={[0, hh, -hd]} w={1.4} />
+          <Edge a={[0, -hh, hd]} b={[0, hh, hd]} w={1.4} />
+
+          {/* two magenta buoyancy panels on top, running front-to-back */}
+          <Panel x={-34} y={-hh - 4} z={0} pw={34} pd={D - 8} color="#c0266e" />
+          <Panel x={34} y={-hh - 4} z={0} pw={34} pd={D - 8} color="#c0266e" />
+
+          {/* horizontal sealed electronics cylinder across the middle */}
+          <Ring pos={[-hw + 20, 4, 0]} r={16} face="x" />
+          <Ring pos={[hw - 20, 4, 0]} r={16} face="x" />
+          <Ring pos={[-hw + 30, 4, 0]} r={16} face="x" />
+          <Ring pos={[hw - 30, 4, 0]} r={16} face="x" />
+          <Edge a={[-hw + 20, -12, 0]} b={[hw - 20, -12, 0]} w={1.4} />
+          <Edge a={[-hw + 20, 20, 0]} b={[hw - 20, 20, 0]} w={1.4} />
+          <Edge a={[-hw + 20, 4, -16]} b={[hw - 20, 4, -16]} w={1.4} />
+          <Edge a={[-hw + 20, 4, 16]} b={[hw - 20, 4, 16]} w={1.4} />
+          {/* end caps + a tether run exiting the back */}
+          <Edge a={[-hw + 20, -12, 0]} b={[-hw + 20, 20, 0]} w={1.6} />
+          <Edge a={[hw - 20, -12, 0]} b={[hw - 20, 20, 0]} w={1.6} />
+          <Edge a={[hw - 20, 4, 0]} b={[hw + 10, -6, -hd + 6]} w={1.4} />
+
+          {/* diagonal cross-bracing on the end faces for rigidity */}
+          <Edge a={[-hw, -hh, -hd]} b={[-hw, hh, hd]} w={1} />
+          <Edge a={[hw, -hh, -hd]} b={[hw, hh, hd]} w={1} />
+
+          {/* TWO vertical thrusters on top, facing up (depth control), sitting in the
+             open channel between the two buoyancy panels */}
+          <Thruster pos={[0, -hh - 2, -28]} r={13} face="y" />
+          <Thruster pos={[0, -hh - 2, 28]} r={13} face="y" />
+
+          {/* FOUR corner thrusters, each vectored 45° from the sides (horizontal drive).
+             face "z" stands them upright facing front/back; yaw ±45 angles them out. */}
+          <Thruster pos={[-hw + 4, 4, -hd + 4]} r={12} face="z" yaw={45} />
+          <Thruster pos={[hw - 4, 4, -hd + 4]} r={12} face="z" yaw={-45} />
+          <Thruster pos={[-hw + 4, 4, hd - 4]} r={12} face="z" yaw={-45} />
+          <Thruster pos={[hw - 4, 4, hd - 4]} r={12} face="z" yaw={45} />
+
+          {/* mounting brackets tying the corner thrusters to the frame */}
+          <Edge a={[-hw, hh, -hd]} b={[-hw + 8, 6, -hd + 8]} w={1.2} />
+          <Edge a={[hw, hh, -hd]} b={[hw - 8, 6, -hd + 8]} w={1.2} />
+          <Edge a={[-hw, hh, hd]} b={[-hw + 8, 6, hd - 8]} w={1.2} />
+          <Edge a={[hw, hh, hd]} b={[hw - 8, 6, hd - 8]} w={1.2} />
+
+          {/* front camera/sensor pod */}
+          <Ring pos={[0, 16, hd]} r={6} face="z" />
+          <Edge a={[-8, 24, hd]} b={[8, 24, hd]} w={2.5} />
         </div>
       </div>
       <p className="tag pointer-events-none mt-1 text-center opacity-70">drag to rotate</p>

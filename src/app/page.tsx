@@ -22,13 +22,15 @@ export default function Home() {
       <section className="pt-2 sm:pt-6">
         <div className="grid items-center gap-10 sm:grid-cols-[1fr_auto]">
           <FadeIn>
-            <p className="tag mb-5">Mechanical Engineering · UWaterloo</p>
             <h1 className="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] sm:text-6xl">
               Barad Badri
             </h1>
+            <p className="mt-3 text-lg font-medium text-foreground">
+              mechanical eng @ uwaterloo
+            </p>
             <p className="mt-5 max-w-[46ch] text-lg leading-7 text-muted">
-              {site.status}. I design and build things — underwater robots,
-              pinball machines, pneumatic engines — and I care a lot about how
+              {site.status}. I design and build things: underwater robots,
+              pinball machines, pneumatic engines, and I care a lot about how
               they look while they work.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -50,12 +52,14 @@ export default function Home() {
           </FadeIn>
 
           <FadeIn delay={180}>
-            <div className="relative mx-auto hidden w-[300px] sm:block">
-              <div className="absolute -inset-4 rounded-2xl bg-accent-soft blur-2xl" aria-hidden="true" />
-              <div className="themed relative rounded-2xl border border-rule bg-surface/70 p-4 shadow-[0_18px_40px_-24px_hsl(var(--shadow-color)/0.5)] backdrop-blur-sm">
-                <p className="tag mb-3">FIG. 01 — ROV / MVP</p>
-                <HeroRov />
-              </div>
+            <div className="relative mx-auto hidden w-[320px] sm:block">
+              {/* soft accent glow behind the figure (no box) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-soft blur-3xl"
+              />
+              <p className="tag mb-2">FIG. 01 · ROV / MVP</p>
+              <HeroRov />
             </div>
           </FadeIn>
         </div>
@@ -247,7 +251,7 @@ function interestTeaser(id: string): string {
     case "music":
       return "Indie and shoegaze. Favourite album and artist, with the covers.";
     case "guitar":
-      return "Metal, midwest emo, indie — and a clip of me playing.";
+      return "Metal, midwest emo, indie, and a clip of me playing.";
     case "cooking":
       return "I LOOOOVEEE cooking. Line-cooked at Shoeless Joe's.";
     case "design":
