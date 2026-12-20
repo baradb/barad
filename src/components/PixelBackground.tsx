@@ -18,7 +18,7 @@ import { useEffect, useRef } from "react";
  */
 const CELL = 14; // px grid pitch (pixel mode)
 const DOT = 3; // px lit square size
-const TWINKLERS = 150; // cells twinkling at once
+const TWINKLERS = 200; // cells twinkling at once
 const GRID = 32; // px blueprint line spacing (light mode)
 
 type Twinkle = { gx: number; gy: number; born: number; life: number };
@@ -88,6 +88,7 @@ export function PixelBackground() {
     // Build a canvas-safe color from space-separated channels + alpha. The slash
     // syntax is accepted by both fillStyle and addColorStop (unlike mixed comma).
     const rgba = (ch: string, a: number) => `rgb(${ch} / ${a})`;
+    const star = "214 219 255"; // light periwinkle-white for the twinkle stars
 
     // ---- Dark: pixel field ----
     function drawPixels(now: number) {
@@ -125,10 +126,17 @@ export function PixelBackground() {
             continue;
           }
           const a = Math.sin((age / t.life) * Math.PI); // 0 → 1 → 0 over its life
-          // Brighter, with a tiny size pulse at peak so it reads as a real twinkle.
-          const sz = DOT + a * 1.4;
-          ctx.fillStyle = rgba(accent, a * 0.75);
-          ctx.fillRect(t.gx * CELL - sz / 2 + 0.7, t.gy * CELL - sz / 2 + 0.7, sz, sz);
+          // Bright pixel stars: a light periwinkle point with a size pulse and a
+          // soft glow at peak, so they clearly twinkle against the dark ground.
+          const sz = 2 + a * 2.6;
+          const cx2 = t.gx * CELL + 0.5;
+          const cy2 = t.gy * CELL + 0.5;
+          ctx.save();
+          ctx.shadowColor = rgba(accent, a * 0.9);
+          ctx.shadowBlur = a * 6;
+          ctx.fillStyle = rgba(star, a * 0.95);
+          ctx.fillRect(cx2 - sz / 2, cy2 - sz / 2, sz, sz);
+          ctx.restore();
         }
       }
     }
