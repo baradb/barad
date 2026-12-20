@@ -18,7 +18,7 @@ import { useEffect, useRef } from "react";
  */
 const CELL = 14; // px grid pitch (pixel mode)
 const DOT = 3; // px lit square size
-const TWINKLERS = 90; // cells animating at once
+const TWINKLERS = 150; // cells twinkling at once
 const GRID = 32; // px blueprint line spacing (light mode)
 
 type Twinkle = { gx: number; gy: number; born: number; life: number };
@@ -92,7 +92,7 @@ export function PixelBackground() {
     // ---- Dark: pixel field ----
     function drawPixels(now: number) {
       if (!ctx) return;
-      ctx.fillStyle = rgba(base, 0.09);
+      ctx.fillStyle = rgba(base, 0.12);
       for (let x = 0; x < cols; x++) {
         for (let y = 0; y < rows; y++) {
           ctx.fillRect(x * CELL, y * CELL, 1.4, 1.4);
@@ -124,10 +124,11 @@ export function PixelBackground() {
             twinkles.splice(i, 1);
             continue;
           }
-          const k = age / t.life;
-          const a = Math.sin(k * Math.PI) * 0.4;
-          ctx.fillStyle = rgba(accent, a);
-          ctx.fillRect(t.gx * CELL - DOT / 2 + 0.7, t.gy * CELL - DOT / 2 + 0.7, DOT, DOT);
+          const a = Math.sin((age / t.life) * Math.PI); // 0 → 1 → 0 over its life
+          // Brighter, with a tiny size pulse at peak so it reads as a real twinkle.
+          const sz = DOT + a * 1.4;
+          ctx.fillStyle = rgba(accent, a * 0.75);
+          ctx.fillRect(t.gx * CELL - sz / 2 + 0.7, t.gy * CELL - sz / 2 + 0.7, sz, sz);
         }
       }
     }
