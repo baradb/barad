@@ -210,11 +210,3 @@ html[data-intro-done] .intro {
 ::view-transition-new(root) {
   z-index: 2;
 }
-
-/* While a theme view-transition is running, freeze the root colour transitions so
-   the live background doesn't cross-fade underneath the snapshots (that caused an
-   edge flash). The circular clip of the snapshot carries the whole visual. */
-html.vt-active,
-html.vt-active body {
-  transition: none !important;
-}

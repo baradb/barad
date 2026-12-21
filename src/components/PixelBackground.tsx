@@ -71,6 +71,28 @@ export function PixelBackground() {
       });
     }
 
+    // Occasional pixel shooting stars: a bright head + fading square-pixel tail that
+    // streaks diagonally across the upper field, then fades. One at a time, spaced
+    // a few seconds apart at random.
+    type Shot = { x: number; y: number; vx: number; vy: number; born: number; life: number };
+    const shots: Shot[] = [];
+    let nextShotAt = -1; // seeded on the first dark frame (rAF timestamp based)
+    function spawnShot(now: number) {
+      const fromLeft = Math.random() < 0.5;
+      const speed = 0.5 + Math.random() * 0.35; // px per ms
+      const ang = (Math.random() * 0.25 + 0.12) * Math.PI; // shallow-ish downward
+      const vx = (fromLeft ? 1 : -1) * Math.cos(ang) * speed;
+      const vy = Math.sin(ang) * speed;
+      shots.push({
+        x: fromLeft ? -40 : w + 40,
+        y: Math.random() * h * 0.45, // upper area
+        vx,
+        vy,
+        born: now,
+        life: 900 + Math.random() * 500,
+      });
+    }
+
     let mx = -9999;
     let my = -9999;
     const onMove = (e: PointerEvent) => {
@@ -136,6 +158,48 @@ export function PixelBackground() {
           ctx.shadowBlur = a * 6;
           ctx.fillStyle = rgba(star, a * 0.95);
           ctx.fillRect(cx2 - sz / 2, cy2 - sz / 2, sz, sz);
+          ctx.restore();
+        }
+
+        // Shooting stars: spawn on a random timer, draw a pixel head + fading tail.
+        if (nextShotAt < 0) nextShotAt = now + 1500 + Math.random() * 3000; // first one
+        if (now >= nextShotAt) {
+          spawnShot(now);
+          nextShotAt = now + 4000 + Math.random() * 7000; // next one in 4–11s
+        }
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const s = shots[i];
+          const age = now - s.born;
+          if (age > s.life) {
+            shots.splice(i, 1);
+            continue;
+          }
+          const fade = 1 - age / s.life; // overall brightness falls off
+          const hx = s.x + s.vx * age;
+          const hy = s.y + s.vy * age;
+          if (hx < -60 || hx > w + 60 || hy > h + 60) continue;
+          // tail: a row of square pixels trailing behind the head
+          const segs = 10;
+          const step = 7; // px between tail pixels, back along velocity
+          const ux = s.vx / Math.hypot(s.vx, s.vy);
+          const uy = s.vy / Math.hypot(s.vx, s.vy);
+          ctx.save();
+          for (let k = segs; k >= 0; k--) {
+            const tx = hx - ux * step * k;
+            const ty = hy - uy * step * k;
+            const taper = 1 - k / (segs + 1); // brightest at head
+            const alpha = fade * taper * taper;
+            if (alpha < 0.02) continue;
+            const sz = 1.5 + taper * 2.5;
+            if (k === 0) {
+              ctx.shadowColor = rgba(accent, fade);
+              ctx.shadowBlur = 8;
+            } else {
+              ctx.shadowBlur = 0;
+            }
+            ctx.fillStyle = rgba(star, alpha);
+            ctx.fillRect(tx - sz / 2, ty - sz / 2, sz, sz);
+          }
           ctx.restore();
         }
       }

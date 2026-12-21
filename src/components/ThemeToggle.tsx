@@ -23,11 +23,10 @@ function getServerSnapshot(): Theme {
  * Light/dark switch. The theme is applied before paint by the inline script in
  * the layout (no flash); clicking flips the class and remembers the choice.
  *
- * Swap animation — a "pixel virus": blocks of the NEW background colour spread
- * across the screen from the corner nearest the button as a jittered wavefront,
- * leaving a hole around the button so the icon stays visible. Once the screen is
- * covered the theme flips underneath and the overlay fades out. The icon itself
- * does a quick press bounce. Reduced-motion applies the theme instantly.
+ * Swap animation: a solid overlay of the current background covers the screen, the
+ * theme flips underneath it (so no paint frame can flash), then a circular hole
+ * grows from the button to reveal the new theme in place. Spam-safe and flash-free;
+ * the icon does a quick press bounce. Reduced-motion applies the theme instantly.
  */
 export function ThemeToggle() {
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -60,19 +59,11 @@ export function ThemeToggle() {
 
   function toggle() {
     const next: Theme = theme === "dark" ? "light" : "dark";
-
     pressIcon();
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
-    };
-
-    // Spam-safe: if a transition is already running, OR the API is unavailable /
-    // reduced-motion, just flip the theme instantly. This never aborts an in-flight
-    // view transition (which is what caused the flash) and always responds to a
-    // click, so you can click as fast as you like.
-    if (busy.current || reduce || typeof doc.startViewTransition !== "function") {
+    // Reduced motion, or an overlay already running → flip instantly (spam-safe).
+    if (reduce || busy.current) {
       apply(next);
       return;
     }
@@ -80,42 +71,15 @@ export function ThemeToggle() {
     const rect = btnRef.current?.getBoundingClientRect();
     const cx = rect ? rect.left + rect.width / 2 : window.innerWidth - 40;
     const cy = rect ? rect.top + rect.height / 2 : 40;
-    const endR = Math.hypot(
-      Math.max(cx, window.innerWidth - cx),
-      Math.max(cy, window.innerHeight - cy),
-    );
 
     busy.current = true;
-    document.documentElement.classList.add("vt-active");
-    // View Transitions snapshots the real OLD and NEW pages; we flip the theme in
-    // the callback, then clip the new snapshot as a circle growing from the button.
-    const vt = doc.startViewTransition!(() => apply(next));
-    vt.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(${hole()}px at ${cx}px ${cy}px)`,
-              `circle(${endR}px at ${cx}px ${cy}px)`,
-            ],
-          },
-          {
-            duration: 650,
-            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      })
-      .catch(() => {}); // a skipped/aborted transition is fine; theme already applied
-    vt.finished.finally(() => {
+    // Flash-proof reveal: cover the screen with a solid overlay of the CURRENT
+    // background, flip the theme underneath (hidden by the overlay, so no paint
+    // frame can flash), then grow a circular hole in the overlay from the button
+    // to reveal the new theme in place. No snapshots, no View Transitions.
+    circleReveal(cx, cy, () => apply(next), () => {
       busy.current = false;
-      document.documentElement.classList.remove("vt-active");
     });
-  }
-
-  // small starting radius so the icon sits in the new theme from the first frame
-  function hole() {
-    return (btnRef.current?.getBoundingClientRect().width ?? 36) / 2 + 2;
   }
 
   const isDark = theme === "dark";
@@ -166,4 +130,55 @@ export function ThemeToggle() {
       </span>
     </button>
   );
+}
+
+/**
+ * Covers the screen with a solid div of the CURRENT background colour, flips the
+ * theme (hidden under the overlay), then grows a circular hole from (cx,cy) via a
+ * radial mask to reveal the new theme in place. Uses a plain DOM element + WAAPI,
+ * so it never snapshots the page and cannot flash. Cleans itself up.
+ */
+function circleReveal(cx: number, cy: number, flip: () => void, done: () => void) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const endR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 4;
+
+  // Snapshot the CURRENT (old) background colour before flipping.
+  const oldBg = getComputedStyle(document.body).backgroundColor ||
+    getComputedStyle(document.documentElement).backgroundColor;
+
+  const overlay = document.createElement("div");
+  overlay.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "z-index:9998",
+    "pointer-events:none",
+    `background:${oldBg}`,
+  ].join(";");
+  // Start with a tiny transparent hole at the button, grow it to cover the screen.
+  const mask = (r: number) =>
+    `radial-gradient(circle ${r}px at ${cx}px ${cy}px, transparent 99%, #000 100%)`;
+  overlay.style.webkitMaskImage = mask(0);
+  overlay.style.maskImage = mask(0);
+  document.body.appendChild(overlay);
+
+  // Flip the theme now — it's hidden under the opaque overlay, so no flash.
+  flip();
+
+  const DUR = 620;
+  let start = 0;
+  function frame(now: number) {
+    start ||= now;
+    const p = Math.min(1, (now - start) / DUR);
+    const eased = 1 - (1 - p) ** 2; // ease-out
+    const r = eased * endR;
+    overlay.style.webkitMaskImage = mask(r);
+    overlay.style.maskImage = mask(r);
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      overlay.remove();
+      done();
+    }
+  }
+  requestAnimationFrame(frame);
 }
