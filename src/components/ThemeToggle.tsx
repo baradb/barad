@@ -59,7 +59,6 @@ export function ThemeToggle() {
   }
 
   function toggle() {
-    if (busy.current) return;
     const next: Theme = theme === "dark" ? "light" : "dark";
 
     pressIcon();
@@ -69,8 +68,11 @@ export function ThemeToggle() {
       startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
     };
 
-    // Fallback: no View Transitions support, or reduced motion → just flip.
-    if (reduce || typeof doc.startViewTransition !== "function") {
+    // Spam-safe: if a transition is already running, OR the API is unavailable /
+    // reduced-motion, just flip the theme instantly. This never aborts an in-flight
+    // view transition (which is what caused the flash) and always responds to a
+    // click, so you can click as fast as you like.
+    if (busy.current || reduce || typeof doc.startViewTransition !== "function") {
       apply(next);
       return;
     }
@@ -84,28 +86,30 @@ export function ThemeToggle() {
     );
 
     busy.current = true;
-    // View Transitions snapshots the real OLD and NEW pages. We flip the theme in
-    // the callback (so the NEW page is the live one), then clip the new snapshot as
-    // a circle growing from the button — the page stays fully visible and the new
-    // theme grows in over it, pixel-stepped via the SVG mask on the pseudo-element.
+    document.documentElement.classList.add("vt-active");
+    // View Transitions snapshots the real OLD and NEW pages; we flip the theme in
+    // the callback, then clip the new snapshot as a circle growing from the button.
     const vt = doc.startViewTransition!(() => apply(next));
-    vt.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(${hole()}px at ${cx}px ${cy}px)`,
-            `circle(${endR}px at ${cx}px ${cy}px)`,
-          ],
-        },
-        {
-          duration: 650,
-          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        },
-      );
-    });
+    vt.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(${hole()}px at ${cx}px ${cy}px)`,
+              `circle(${endR}px at ${cx}px ${cy}px)`,
+            ],
+          },
+          {
+            duration: 650,
+            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {}); // a skipped/aborted transition is fine; theme already applied
     vt.finished.finally(() => {
       busy.current = false;
+      document.documentElement.classList.remove("vt-active");
     });
   }
 
