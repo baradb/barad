@@ -32,6 +32,13 @@ export function CursorAura() {
       if (e.pointerType && e.pointerType !== "mouse") return;
       tx = e.clientX;
       ty = e.clientY;
+      // frames warm up under the pointer (see .frame)
+      const frame = (e.target as Element).closest?.<HTMLElement>(".frame");
+      if (frame) {
+        const box = frame.getBoundingClientRect();
+        frame.style.setProperty("--mx", `${tx - box.left}px`);
+        frame.style.setProperty("--my", `${ty - box.top}px`);
+      }
       lastMove = performance.now();
       if (!shown) {
         shown = true;

@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ClickSound } from "@/components/ClickSound";
 import { CursorAura } from "@/components/CursorAura";
+import { DeepFooter } from "@/components/DeepFooter";
 import { Header } from "@/components/Header";
 import { NowPlaying } from "@/components/NowPlaying";
 import { PixelBackground } from "@/components/PixelBackground";
 import { site } from "@/data/site";
 
-const instrument = Instrument_Sans({
-  variable: "--font-instrument",
+const display = Bricolage_Grotesque({
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -22,8 +23,8 @@ const mono = JetBrains_Mono({
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f6f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#1c1d21" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f2e8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1014" },
   ],
 };
 
@@ -51,7 +52,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${instrument.variable} ${mono.variable} h-full`}>
+    // The pre-paint script adds `dark` here before React loads, hence the suppression.
+    <html lang="en" className={`${display.variable} ${mono.variable} h-full`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
@@ -62,7 +64,6 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        {/* Pixel field background. Revert: swap this for <div className="draft-grid" />. */}
         <PixelBackground />
         <ClickSound />
         <CursorAura />
@@ -74,6 +75,7 @@ export default function RootLayout({
             </main>
           </div>
         </div>
+        <DeepFooter />
         <NowPlaying />
       </body>
     </html>

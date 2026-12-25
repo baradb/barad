@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CopyEmail } from "@/components/CopyEmail";
 import { FadeIn } from "@/components/FadeIn";
+import { HeatName } from "@/components/HeatName";
 import { HeroRov } from "@/components/HeroRov";
 import { Icon } from "@/components/Icon";
 import { MediaRow } from "@/components/Media";
@@ -20,11 +21,9 @@ export default function Home() {
     <div>
       {/* ---- Hero ---- */}
       <section className="pt-2 sm:pt-6">
-        <div className="grid items-center gap-10 sm:grid-cols-[1fr_auto]">
+        <div className="grid items-center gap-10 sm:grid-cols-[minmax(0,1fr)_auto]">
           <FadeIn>
-            <h1 className="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] sm:text-6xl">
-              Barad Badri
-            </h1>
+            <HeatName text={site.name} />
             <p className="mt-3 text-lg font-medium text-foreground">
               mechanical eng @ uwaterloo
             </p>
@@ -52,12 +51,7 @@ export default function Home() {
           </FadeIn>
 
           <FadeIn delay={180}>
-            <div className="relative mx-auto hidden w-[320px] sm:block">
-              {/* soft accent glow behind the figure (no box) */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-soft blur-3xl"
-              />
+            <div className="relative mx-auto hidden w-[340px] sm:-mr-14 sm:block">
               <p className="tag mb-2">FIG. 01 · ROV / MVP</p>
               <HeroRov />
             </div>
@@ -69,7 +63,7 @@ export default function Home() {
       {now && (
         <Section index="01" tag="In progress" title="Currently working on">
           <FadeIn>
-            <article className="themed overflow-hidden rounded-2xl border border-rule bg-surface">
+            <article className="frame overflow-hidden">
               {now.media && now.media.length > 0 && (
                 <div className="border-b border-rule p-4 sm:p-5">
                   <MediaRow items={now.media} />
@@ -159,7 +153,7 @@ export default function Home() {
             <FadeIn key={it.id} delay={Math.min(i, 4) * 50}>
               <Link
                 href={`/interests#${it.id}`}
-                className="themed group flex h-full flex-col rounded-xl border border-rule bg-surface p-5 transition-colors hover:border-accent"
+                className="frame group flex h-full flex-col p-5 transition-colors hover:border-accent"
               >
                 <span className="tag mb-2">
                   {String(i + 1).padStart(2, "0")}

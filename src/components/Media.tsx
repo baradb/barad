@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AsciiLens } from "@/components/AsciiLens";
 import { Icon } from "@/components/Icon";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import type { Media } from "@/data/media";
@@ -67,13 +68,16 @@ export function MediaRow({ items, height = ROW_HEIGHT }: { items: Media[]; heigh
           style={{ flex: `${ratios[i] * 1000} 1 0%`, aspectRatio: ratios[i] }}
         >
           {m.type === "image" ? (
-            <Image
-              src={m.src}
-              alt={m.alt}
-              fill
-              sizes="(min-width: 720px) 400px, 70vw"
-              className="object-cover"
-            />
+            <>
+              <Image
+                src={m.src}
+                alt={m.alt}
+                fill
+                sizes="(min-width: 720px) 400px, 70vw"
+                className="object-cover"
+              />
+              <AsciiLens />
+            </>
           ) : (
             <VideoPlayer src={m.src} poster={m.poster} label={m.label} />
           )}

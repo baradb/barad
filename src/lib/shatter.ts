@@ -61,25 +61,26 @@ let cached: Shot | null = null;
 const viewKey = () =>
   [document.documentElement.className, scrollX, scrollY, innerWidth, innerHeight].join("|");
 
-/** The pixel background, with the same soft mask its CSS applies. */
-function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const src = document.querySelector<HTMLCanvasElement>("canvas[data-pixel-bg]");
-  if (!src) return;
-  const layer = document.createElement("canvas");
-  layer.width = w;
-  layer.height = h;
-  const l = layer.getContext("2d");
-  if (!l) return;
-  l.drawImage(src, 0, 0, w, h);
-  l.globalCompositeOperation = "destination-in";
-  l.translate(w / 2, 0);
-  l.scale(w * 1.2, h * 0.95);
-  const g = l.createRadialGradient(0, 0, 0, 0, 0, 1);
-  g.addColorStop(0.3, "#000");
-  g.addColorStop(0.92, "transparent");
-  l.fillStyle = g;
-  l.fillRect(-1, 0, 2, 2);
-  ctx.drawImage(layer, 0, 0);
+/** Canvases are left out of the DOM clone, so their pixels are painted in here. */
+function drawCanvases(ctx: CanvasRenderingContext2D, layer: "under" | "over") {
+  if (layer === "under") {
+    const bg = document.querySelector<HTMLCanvasElement>("canvas[data-pixel-bg]");
+    if (bg) ctx.drawImage(bg, 0, 0, innerWidth, innerHeight);
+    return;
+  }
+  ctx.save();
+  // never paint scrolled content over the stuck header
+  const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+  ctx.beginPath();
+  ctx.rect(0, top, innerWidth, innerHeight - top);
+  ctx.clip();
+  for (const c of document.querySelectorAll<HTMLCanvasElement>("canvas[data-live]")) {
+    const r = c.getBoundingClientRect();
+    if (!c.width || !r.width || r.bottom < 0 || r.top > innerHeight) continue;
+    ctx.imageSmoothingEnabled = !c.className.includes("pixelated");
+    ctx.drawImage(c, r.left, r.top, r.width, r.height);
+  }
+  ctx.restore();
 }
 
 async function capture(): Promise<HTMLCanvasElement | null> {
@@ -93,6 +94,14 @@ async function capture(): Promise<HTMLCanvasElement | null> {
     (el) => ["fixed", "sticky"].includes(getComputedStyle(el).position),
   );
   pinned.forEach((el) => el.setAttribute("data-pin", ""));
+  // Centred columns get their real position written down, so the clone cannot
+  // re-solve `margin: auto` differently and slide the page sideways.
+  const centred = [...document.querySelectorAll<HTMLElement>(".mx-auto")].map((el) => {
+    const before = el.style.cssText;
+    const { marginLeft, width } = getComputedStyle(el);
+    Object.assign(el.style, { marginLeft, marginRight: "0px", width });
+    return () => (el.style.cssText = before);
+  });
 
   try {
     const content = await domToCanvas(document.body, {
@@ -123,13 +132,15 @@ async function capture(): Promise<HTMLCanvasElement | null> {
     ctx.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.scale(out.width / w, out.height / h);
-    drawBackdrop(ctx, w, h);
+    drawCanvases(ctx, "under");
     ctx.drawImage(content, 0, 0, w, h);
+    drawCanvases(ctx, "over");
     return out;
   } catch {
     return null;
   } finally {
     pinned.forEach((el) => el.removeAttribute("data-pin"));
+    centred.forEach((restore) => restore());
   }
 }
 

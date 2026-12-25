@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 function ProjectCard({ project }: { project: Project }) {
   return (
-    <article className="themed overflow-hidden rounded-2xl border border-rule bg-surface">
+    <article className="frame overflow-hidden">
       {project.media && project.media.length > 0 ? (
         <div className="border-b border-rule p-4 sm:p-5">
           <MediaRow items={project.media} />
