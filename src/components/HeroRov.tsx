@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react";
 /**
  * The ROV as a cloud of particles: it assembles from nothing, turns when dragged,
  * and scatters away from the pointer before springing back. Thrusters match the
- * real build: two vertical on top, four on the corners vectored at 45 degrees.
+ * real build: two vertical on top, four on the corners vectored at 45 degrees,
+ * and a claw low on the front (+x) with its camera behind it.
  */
 type V = [number, number, number];
-type Kind = "frame" | "thruster" | "prop" | "panel" | "tube";
+type Kind = "frame" | "thruster" | "prop" | "panel" | "tube" | "claw" | "grip";
 type P = { at: V; kind: Kind; hub?: V; axis?: V; sx: number; sy: number; vx: number; vy: number };
 
 const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -64,6 +65,26 @@ function model() {
   thruster([0, -H - 6, 28], [0, -1, 0], 15);
   const q = Math.SQRT1_2;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) thruster([sx * (W + 5), 8, sz * (D + 5)], [sx * q, 0, sz * q], 14);
+  // camera and claw drive housing, sitting on two rails
+  const box = (x: number, y: number, z: number) => [x ? W - 2 : W - 26, y ? H - 2 : H - 22, z ? 11 : -11] as V;
+  for (const a of [0, 1])
+    for (const b of [0, 1]) {
+      line(box(0, a, b), box(1, a, b), "claw");
+      line(box(a, 0, b), box(a, 1, b), "claw");
+      line(box(a, b, 0), box(a, b, 1), "claw");
+    }
+  ring([W - 1, H - 14, 0], 6, [1, 0, 0], "tube", 18);
+  // two jaws, opening sideways, with yellow pads on the tips
+  const grip = H - 7;
+  for (const side of [-1, 1])
+    for (const y of [grip - 3, grip + 3]) {
+      const hinge: V = [W, y, side * 8];
+      const elbow: V = [W + 22, y, side * 24];
+      const tip: V = [W + 42, y, side * 9];
+      line(hinge, elbow, "claw", 2.5);
+      line(elbow, tip, "claw", 2.5);
+      line([W + 42, y, side * 7], [W + 32, y, side * 10], "grip", 2);
+    }
   return pts;
 }
 
@@ -98,7 +119,7 @@ export function HeroRov() {
     const theme = () => {
       const s = getComputedStyle(document.documentElement);
       const v = (n: string) => s.getPropertyValue(n).trim();
-      colors = { frame: v("--muted"), thruster: v("--accent"), prop: v("--foreground"), panel: "#d6246f", tube: v("--faint") };
+      colors = { frame: v("--muted"), thruster: v("--accent"), prop: v("--foreground"), panel: "#d6246f", tube: v("--faint"), claw: v("--foreground"), grip: "#e8b21a" };
       if (reduce) draw(5000);
     };
 
@@ -145,7 +166,7 @@ export function HeroRov() {
           p.sx += p.vx;
           p.sy += p.vy;
         }
-        const s = (p.kind === "panel" ? 3 : p.kind === "frame" ? 2.4 : 2.1) * k;
+        const s = (p.kind === "panel" || p.kind === "grip" ? 3 : p.kind === "frame" || p.kind === "claw" ? 2.4 : 2.1) * k;
         ctx.globalAlpha = Math.max(0.2, Math.min(1, k * k * 1.05 - 0.15)) * ease;
         ctx.fillStyle = colors[p.kind];
         const off = t === 1 ? 1 : 1 - ease;
