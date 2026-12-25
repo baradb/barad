@@ -25,7 +25,7 @@ export default function Home() {
           <FadeIn>
             <HeatName text={site.name} />
             <p className="mt-3 text-lg font-medium text-foreground">
-              mechanical eng @ uwaterloo
+              mech eng @ uwaterloo
             </p>
             <p className="mt-5 max-w-[46ch] text-lg leading-7 text-muted">
               {site.status}. I design and build things: underwater robots,

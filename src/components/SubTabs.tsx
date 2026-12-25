@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InterestPanel } from "@/components/InterestPanel";
 import { TabGroup, TabLabel, useTabHover } from "@/components/tabs";
 import type { Interest } from "@/data/interests";
@@ -48,6 +48,14 @@ export function SubTabs({
 }) {
   const [active, setActive] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // A link like /interests#guitar opens that tab, at the top of the page.
+  useEffect(() => {
+    const i = interests.findIndex((it) => `#${it.id}` === location.hash);
+    if (i < 0) return;
+    tabRefs.current[i]?.click();
+    window.scrollTo(0, 0);
+  }, [interests]);
 
   // Arrow keys move between tabs (roving focus); Home/End jump to the ends.
   function onKeyDown(e: React.KeyboardEvent) {

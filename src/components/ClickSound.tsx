@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 /**
- * Plays a soft typewriter click on every click anywhere on the page, from
- * /sound/click.wav. The bytes are fetched on mount and decoded on the first
+ * Plays a soft click on every click anywhere on the page, from
+ * /sound/tap.wav. The bytes are fetched on mount and decoded on the first
  * click (browsers only allow audio from a user gesture), then replayed from a
  * shared buffer so rapid clicks overlap cleanly. Renders nothing.
  */
@@ -20,7 +20,7 @@ export function ClickSound() {
     let bytes: ArrayBuffer | null = null;
 
     // Fetch the file bytes up front so the first click can decode and play at once.
-    fetch("/sound/click.wav")
+    fetch("/sound/tap.wav")
       .then((r) => r.arrayBuffer())
       .then((b) => (bytes = b))
       .catch(() => {});
@@ -39,10 +39,7 @@ export function ClickSound() {
         const gain = c.createGain();
         gain.gain.value = 0.6; // soft
         src.connect(gain).connect(c.destination);
-        // The file has ~0.1s of silence before the click; skip it so the sound is
-        // immediate on click instead of lagging (onset is ~104ms in).
-        const LEAD_SILENCE = 0.095;
-        src.start(0, Math.min(LEAD_SILENCE, buffer.duration));
+        src.start();
       } catch {
         // Audio unavailable: ignore.
       }

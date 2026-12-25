@@ -24,6 +24,7 @@ export function DeepFooter() {
     const ctx = canvas.getContext("2d")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0;
+    let seenWidth = 0;
     let dark = true;
     let water: ImageData;
     let fish: Fish[] = [];
@@ -33,6 +34,7 @@ export function DeepFooter() {
 
     const scene = () => {
       dark = document.documentElement.classList.contains("dark");
+      seenWidth = innerWidth;
       w = Math.ceil(innerWidth / PX);
       canvas.width = w;
       canvas.height = H;
@@ -58,7 +60,7 @@ export function DeepFooter() {
       fish = Array.from({ length: Math.max(6, (w / 24) | 0) }, (_, i) => ({
         x: Math.random() * w,
         y: FADE + Math.random() * (H - FADE - 16),
-        v: (0.03 + Math.random() * 0.055) * (Math.random() < 0.5 ? -1 : 1),
+        v: (0.03 + Math.random() * 0.04) * (Math.random() < 0.5 ? -1 : 1),
         vy: 0,
         c: i % 3,
       }));
@@ -78,7 +80,7 @@ export function DeepFooter() {
     let last = 0;
     function draw(now: number) {
       // frames elapsed at 60Hz, so a 120Hz screen does not run at double speed
-      const step = Math.min(3, last ? (now - last) / 16.7 : 1);
+      const step = Math.max(0, Math.min(3, last ? (now - last) / 16.7 : 1));
       last = now;
       ctx.putImageData(water, 0, 0);
       // light rays from the surface
@@ -92,29 +94,27 @@ export function DeepFooter() {
         const dy = f.y - mouse.y;
         const d = Math.hypot(dx, dy);
         if (d < 24) {
-          f.v += (dx / (d || 1)) * 0.025 * step;
-          f.vy += (dy / (d || 1)) * 0.016 * step;
+          f.v += (dx / (d || 1)) * 0.005 * step;
+          f.vy += (dy / (d || 1)) * 0.004 * step;
         }
-        if (Math.abs(f.v) > 0.09) f.v *= 0.96 ** step;
+        f.v = Math.max(-0.1, Math.min(0.1, f.v)); // a startled fish, not a torpedo
+        if (Math.abs(f.v) > 0.03) f.v *= 0.98 ** step;
         f.vy *= 0.92 ** step;
-        f.x = ((f.x + f.v * step + w + 12) % (w + 12)) - 6;
+        f.x = ((f.x + 8 + f.v * step + w + 16) % (w + 16)) - 8;
         f.y = Math.max(FADE - 8, Math.min(H - 16, f.y + (f.vy + Math.sin(now / 1200 + f.x) * 0.015) * step));
         const body = dark ? ["#ff8a3d", "#59d6ff", "#c9a0ff"][f.c] : ["#d4542a", "#10527a", "#6a3fa0"][f.c];
         sprite(FISH, f.x, f.y, { x: body }, f.v < 0);
       }
       const seen = mouse.x > -900;
-      const tx = seen ? mouse.x - 16 : w * 0.72 + Math.sin(now / 4500) * 20;
-      const ty = seen ? Math.min(H - 20, mouse.y - 3) : 44 + Math.sin(now / 1400) * 2;
+      // always on screen: below the faded water, above the status card
+      const tx = Math.max(2, Math.min(w - 12, seen ? mouse.x - 16 : w * 0.72 + Math.sin(now / 4500) * 20));
+      const ty = seen ? Math.max(FADE - 8, Math.min(H - 28, mouse.y - 3)) : 44 + Math.sin(now / 1400) * 2;
       const left = tx < rov.x - 1;
       rov.x += (tx - rov.x) * 0.012 * step;
       rov.y += (ty - rov.y) * 0.018 * step;
-      // headlight cone, then the vehicle
-      ctx.fillStyle = dark ? "rgb(255 236 170 / 0.09)" : "rgb(255 250 220 / 0.3)";
-      for (let i = 0; i < 26; i++) ctx.fillRect(left ? rov.x - i : rov.x + 9 + i, rov.y + 3 - i / 5, 1, 1 + (i / 5) * 2);
-      sprite(ROV, rov.x, rov.y, { m: "#d6246f", f: dark ? "#cfd6ea" : "#1d2a44", t: "#4f8cff", w: "#ffe9a0" }, left);
       ctx.fillStyle = dark ? "rgb(190 225 255 / 0.5)" : "rgb(255 255 255 / 0.9)";
       for (let i = 0; i < 9; i++) {
-        const age = (now / 40 + i * 41) % (H - FADE);
+        const age = (now / 110 + i * 41) % (H - FADE);
         ctx.fillRect((((i * w) / 9 + Math.sin(age / 6 + i) * 2) | 0), H - 10 - age, 1, 1);
       }
       // thin the whole scene out toward the top, so the page's web runs into it.
@@ -127,6 +127,10 @@ export function DeepFooter() {
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, w, H);
       ctx.globalCompositeOperation = "source-over";
+      // headlight cone, then the vehicle
+      ctx.fillStyle = dark ? "rgb(255 236 170 / 0.09)" : "rgb(255 250 220 / 0.3)";
+      for (let i = 0; i < 26; i++) ctx.fillRect(left ? rov.x - i : rov.x + 9 + i, rov.y + 3 - i / 5, 1, 1 + (i / 5) * 2);
+      sprite(ROV, rov.x, rov.y, { m: "#d6246f", f: dark ? "#cfd6ea" : "#1d2a44", t: "#4f8cff", w: "#ffe9a0" }, left);
     }
     const loop = (now: number) => {
       draw(now);
@@ -146,19 +150,22 @@ export function DeepFooter() {
       else draw(0);
     });
     see.observe(canvas);
+    // <html> also gets a class on every click, so only rebuild for a real change
+    const resize = () => innerWidth !== seenWidth && scene();
     const watch = new MutationObserver(() => {
+      if (document.documentElement.classList.contains("dark") === dark) return;
       scene();
       draw(performance.now());
     });
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    addEventListener("resize", scene);
+    addEventListener("resize", resize);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(raf);
       see.disconnect();
       watch.disconnect();
-      removeEventListener("resize", scene);
+      removeEventListener("resize", resize);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerleave", leave);
     };
