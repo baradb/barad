@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * The ROV as a cloud of particles: it assembles from nothing, turns when dragged,
@@ -90,14 +90,12 @@ function model() {
 
 export function HeroRov() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext("2d")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [W, H] = [340, 260];
-    const LOCK = 160; // px of drag before it locks
     const B = 90; // bleed around the box, so assembling particles never hit an edge
     const area = canvas.parentElement!;
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -109,8 +107,7 @@ export function HeroRov() {
     let yaw = -Math.PI / 4;
     let pitch = -Math.atan(Math.SQRT1_2);
     let spin = 0.00025;
-    // x, y: last pointer position; fromX, fromY: where the drag began
-    let drag: { x: number; y: number; fromX: number; fromY: number; locked: boolean } | null = null;
+    let drag: { x: number; y: number } | null = null;
     const mouse = { x: -999, y: -999 };
     let raf = 0;
     let born = 0;
@@ -192,34 +189,19 @@ export function HeroRov() {
       yaw += dx * 0.009;
       pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.009));
       spin = dx * 0.0004;
-      drag.x = e.clientX;
-      drag.y = e.clientY;
-      // drag far enough and it stays in drag mode after the button is let go
-      if (!drag.locked && e.pointerType === "mouse" && Math.hypot(drag.x - drag.fromX, drag.y - drag.fromY) > LOCK) {
-        drag.locked = true;
-        setLocked(true);
-      }
+      drag = { x: e.clientX, y: e.clientY };
       if (reduce) draw(5000);
     };
-    const release = () => {
-      drag = null;
-      setLocked(false);
-    };
     const down = (e: PointerEvent) => {
-      if (drag?.locked) return release(); // clicking the figure lets go
-      drag = { x: e.clientX, y: e.clientY, fromX: e.clientX, fromY: e.clientY, locked: false };
+      drag = { x: e.clientX, y: e.clientY };
       area.setPointerCapture(e.pointerId);
     };
-    const up = () => {
-      if (!drag?.locked) drag = null;
-    };
-    const escape = (e: KeyboardEvent) => e.key === "Escape" && drag && release();
+    const up = () => (drag = null);
     const leave = () => (mouse.x = mouse.y = -999);
-    addEventListener("pointermove", move);
-    addEventListener("keydown", escape);
+    area.addEventListener("pointermove", move);
     area.addEventListener("pointerdown", down);
     area.addEventListener("pointerup", up);
-    area.addEventListener("pointercancel", release);
+    area.addEventListener("pointercancel", up);
     area.addEventListener("pointerleave", leave);
     theme();
     const watch = new MutationObserver(theme);
@@ -228,12 +210,10 @@ export function HeroRov() {
     return () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
-      removeEventListener("pointermove", move);
-      removeEventListener("keydown", escape);
-      release();
+      area.removeEventListener("pointermove", move);
       area.removeEventListener("pointerdown", down);
       area.removeEventListener("pointerup", up);
-      area.removeEventListener("pointercancel", release);
+      area.removeEventListener("pointercancel", up);
       area.removeEventListener("pointerleave", leave);
     };
   }, []);
@@ -251,7 +231,7 @@ export function HeroRov() {
           className="pointer-events-none absolute -top-[90px] -left-[90px] h-[440px] w-[520px] max-w-none"
         />
       </div>
-      <p className="tag mt-1 text-center">{locked ? "click the figure to let go" : "drag to rotate"}</p>
+      <p className="tag mt-1 text-center">drag to rotate</p>
     </div>
   );
 }
