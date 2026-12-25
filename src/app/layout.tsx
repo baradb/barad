@@ -67,7 +67,7 @@ export default function RootLayout({
         <PixelBackground />
         <ClickSound />
         <CursorAura />
-        <div className="w-full px-6 sm:px-8">
+        <div className="w-full overflow-x-clip px-6 sm:px-8">
           <div className="mx-auto w-full max-w-3xl">
             <Header />
             <main id="main" className="pb-24 sm:pb-32">

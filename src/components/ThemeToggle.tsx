@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
-import { primeShot, shatterSwap } from "@/lib/shatter";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { tideSwap } from "@/lib/tide";
 
 type Theme = "light" | "dark";
 
@@ -22,8 +22,8 @@ function getServerSnapshot(): Theme {
 
 /**
  * Light/dark switch. The theme is applied before paint by the inline script in
- * the layout (no flash). Clicking shatters the screen into a black hole on the
- * button (lib/shatter); reduced motion flips instantly.
+ * the layout (no flash). Clicking floods the page into dark mode or drains it
+ * back to light (lib/tide); reduced motion flips instantly.
  */
 export function ThemeToggle() {
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -41,7 +41,7 @@ export function ThemeToggle() {
     }
   }
 
-  /** The new icon springs out of the hole as it snaps shut. */
+  /** The new icon bobs up once the tide settles. */
   function popIcon() {
     iconWrapRef.current?.animate(
       [
@@ -54,24 +54,31 @@ export function ThemeToggle() {
   }
 
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const prime = () => {
-    if (!reduced() && !reverse.current) void primeShot();
-  };
-
   function toggle() {
-    // Clicking mid-animation turns the pixels round, as often as you like.
+    // Clicking mid-animation turns the tide round, as often as you like.
     if (reverse.current) return reverse.current();
-    if (reduced()) return flip();
+    if (reduced() || !document.startViewTransition) return flip();
 
-    const rect = btnRef.current!.getBoundingClientRect();
     let finished = false;
-    const turn = shatterSwap(rect.left + rect.width / 2, rect.top + rect.height / 2, flip, () => {
+    const toDark = !document.documentElement.classList.contains("dark");
+    const turn = tideSwap(toDark, flip, () => {
       finished = true;
       reverse.current = null;
       popIcon();
     });
     if (!finished) reverse.current = turn;
   }
+
+  // Mid-swap the page is a snapshot, so clicks on the button land on <html>.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!reverse.current || e.target !== document.documentElement) return;
+      const r = btnRef.current!.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) reverse.current();
+    };
+    addEventListener("click", onClick);
+    return () => removeEventListener("click", onClick);
+  }, []);
 
   const isDark = theme === "dark";
 
@@ -80,9 +87,6 @@ export function ThemeToggle() {
       ref={btnRef}
       type="button"
       onClick={toggle}
-      onPointerEnter={prime}
-      onPointerDown={prime}
-      onFocus={prime}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={isDark}
       className="group relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-rule text-faint transition-colors hover:border-rule-strong hover:text-foreground"

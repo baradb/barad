@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
  * like a gravity well, and a click sends a ripple through it.
  */
 const GAP = 32;
+const SOFT = 0.6; // overall strength of the web and dots
 
 type Ripple = { x: number; y: number; born: number };
 
@@ -90,6 +91,7 @@ export function PixelBackground() {
     function draw(now: number) {
       ctx.clearRect(0, 0, w, h);
       if (grain) {
+        ctx.globalAlpha = SOFT;
         ctx.fillStyle = grain;
         ctx.fillRect(0, 0, w, h);
       }
@@ -115,14 +117,14 @@ export function PixelBackground() {
             const base = dark ? 0 : (i % 5 && j % 5) ? 0.055 : 0.085;
             if (base + glow < 0.04) continue;
             ctx.strokeStyle = glow > 0.12 ? accent : dark ? "#aab4d4" : "#1d3a78";
-            ctx.globalAlpha = glow > 0.12 ? glow * (dark ? 0.45 : 0.5) : base;
+            ctx.globalAlpha = (glow > 0.12 ? glow * (dark ? 0.45 : 0.5) : base) * SOFT;
             ctx.beginPath();
             ctx.moveTo(x, y);
             ctx.lineTo(next[0], next[1]);
             ctx.stroke();
           }
           ctx.fillStyle = g > 0.15 ? accent : dark ? "#c3cbe6" : "#1d3a78";
-          ctx.globalAlpha = (dark ? 0.16 : 0.2) + g * 0.8;
+          ctx.globalAlpha = ((dark ? 0.16 : 0.2) + g * 0.8) * SOFT;
           const s = 1.5 + g * 3;
           ctx.fillRect(x - s / 2, y - s / 2, s, s);
         }

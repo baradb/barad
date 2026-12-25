@@ -8,7 +8,8 @@ import { useEffect, useRef } from "react";
  * its headlight on.
  */
 const PX = 4;
-const H = 64; // scene height in scene pixels
+const H = 84; // scene height in scene pixels
+const FADE = 34; // rows over which the water thins out into the page
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const FISH = ["x...xxx.", "xx.xxxxx", "xxxxxx.x", "xx.xxxxx", "x...xxx."];
 const ROV = [".mmm..mmm.", "ffffffffff", "f.tt..tt.f", "fwffffff.f", "ffffffffff", "t........t"];
@@ -45,18 +46,19 @@ export function DeepFooter() {
       water = ctx.createImageData(w, H);
       for (let y = 0; y < H; y++)
         for (let x = 0; x < w; x++) {
-          const t = Math.min(2.999, (y / H) * 3.2);
+          const t = Math.min(2.999, (Math.max(0, y - 20) / 64) * 3.2);
           let col = tones[(t | 0) + ((t % 1) * 16 > BAYER[(y % 4) * 4 + (x % 4)] ? 1 : 0)];
           for (let l = 0; l < 3; l++) {
             const ridge = H - 22 + l * 7 + Math.sin(x * (0.031 + l * 0.017) + l * 2) * 4 + Math.sin(x * 0.11 + l) * 1.6;
             if (y > ridge) col = beds[l];
           }
           water.data.set([col[0], col[1], col[2], 255], (y * w + x) * 4);
+
         }
       fish = Array.from({ length: Math.max(6, (w / 24) | 0) }, (_, i) => ({
         x: Math.random() * w,
-        y: 10 + Math.random() * (H - 28),
-        v: (0.08 + Math.random() * 0.16) * (Math.random() < 0.5 ? -1 : 1),
+        y: FADE + Math.random() * (H - FADE - 16),
+        v: (0.03 + Math.random() * 0.055) * (Math.random() < 0.5 ? -1 : 1),
         vy: 0,
         c: i % 3,
       }));
@@ -73,44 +75,58 @@ export function DeepFooter() {
       );
     };
 
+    let last = 0;
     function draw(now: number) {
+      // frames elapsed at 60Hz, so a 120Hz screen does not run at double speed
+      const step = Math.min(3, last ? (now - last) / 16.7 : 1);
+      last = now;
       ctx.putImageData(water, 0, 0);
       // light rays from the surface
       ctx.fillStyle = dark ? "rgb(120 190 255 / 0.035)" : "rgb(255 255 255 / 0.16)";
       for (let i = 0; i < 5; i++) {
         const x = ((i * w) / 5 + Math.sin(now / 2400 + i * 2) * 12) | 0;
-        for (let y = 0; y < H - 14; y++) ctx.fillRect(x - y * 0.5, y, 7 + (i % 3) * 3, 1);
+        for (let y = 20; y < H - 14; y++) ctx.fillRect(x - y * 0.5, y, 7 + (i % 3) * 3, 1);
       }
       for (const f of fish) {
         const dx = f.x - mouse.x;
         const dy = f.y - mouse.y;
         const d = Math.hypot(dx, dy);
         if (d < 24) {
-          f.v += (dx / (d || 1)) * 0.09;
-          f.vy += (dy / (d || 1)) * 0.06;
+          f.v += (dx / (d || 1)) * 0.025 * step;
+          f.vy += (dy / (d || 1)) * 0.016 * step;
         }
-        if (Math.abs(f.v) > 0.24) f.v *= 0.96;
-        f.vy *= 0.92;
-        f.x = ((f.x + f.v + w + 12) % (w + 12)) - 6;
-        f.y = Math.max(6, Math.min(H - 16, f.y + f.vy + Math.sin(now / 600 + f.x) * 0.04));
+        if (Math.abs(f.v) > 0.09) f.v *= 0.96 ** step;
+        f.vy *= 0.92 ** step;
+        f.x = ((f.x + f.v * step + w + 12) % (w + 12)) - 6;
+        f.y = Math.max(FADE - 8, Math.min(H - 16, f.y + (f.vy + Math.sin(now / 1200 + f.x) * 0.015) * step));
         const body = dark ? ["#ff8a3d", "#59d6ff", "#c9a0ff"][f.c] : ["#d4542a", "#10527a", "#6a3fa0"][f.c];
         sprite(FISH, f.x, f.y, { x: body }, f.v < 0);
       }
       const seen = mouse.x > -900;
-      const tx = seen ? mouse.x - 16 : w * 0.72 + Math.sin(now / 3000) * 20;
-      const ty = seen ? Math.min(H - 20, mouse.y - 3) : 24 + Math.sin(now / 900) * 3;
+      const tx = seen ? mouse.x - 16 : w * 0.72 + Math.sin(now / 4500) * 20;
+      const ty = seen ? Math.min(H - 20, mouse.y - 3) : 44 + Math.sin(now / 1400) * 2;
       const left = tx < rov.x - 1;
-      rov.x += (tx - rov.x) * 0.02;
-      rov.y += (ty - rov.y) * 0.03;
+      rov.x += (tx - rov.x) * 0.012 * step;
+      rov.y += (ty - rov.y) * 0.018 * step;
       // headlight cone, then the vehicle
       ctx.fillStyle = dark ? "rgb(255 236 170 / 0.09)" : "rgb(255 250 220 / 0.3)";
       for (let i = 0; i < 26; i++) ctx.fillRect(left ? rov.x - i : rov.x + 9 + i, rov.y + 3 - i / 5, 1, 1 + (i / 5) * 2);
       sprite(ROV, rov.x, rov.y, { m: "#d6246f", f: dark ? "#cfd6ea" : "#1d2a44", t: "#4f8cff", w: "#ffe9a0" }, left);
       ctx.fillStyle = dark ? "rgb(190 225 255 / 0.5)" : "rgb(255 255 255 / 0.9)";
       for (let i = 0; i < 9; i++) {
-        const age = (now / 26 + i * 41) % (H - 10);
+        const age = (now / 40 + i * 41) % (H - FADE);
         ctx.fillRect((((i * w) / 9 + Math.sin(age / 6 + i) * 2) | 0), H - 10 - age, 1, 1);
       }
+      // thin the whole scene out toward the top, so the page's web runs into it.
+      // Baked into the pixels (not CSS) so it reads the same in every capture.
+      ctx.globalCompositeOperation = "destination-in";
+      const fade = ctx.createLinearGradient(0, 0, 0, FADE);
+      fade.addColorStop(0, "transparent");
+      fade.addColorStop(0.55, "rgb(0 0 0 / 0.4)");
+      fade.addColorStop(1, "#000");
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, w, H);
+      ctx.globalCompositeOperation = "source-over";
     }
     const loop = (now: number) => {
       draw(now);

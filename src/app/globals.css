@@ -213,7 +213,39 @@ html[data-intro-done] .intro {
   .hero-schematic * { animation: none !important; stroke-dashoffset: 0 !important; }
 }
 
-/* During the shatter the new theme must be fully there underneath, not fading in. */
+/* Theme swap (lib/tide): both screens are the browser's own snapshots, held
+   still. The dark one is clipped to whatever is under the waterline. */
+::view-transition {
+  pointer-events: none; /* the toggle stays clickable mid-swap */
+}
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+/* rising: the new dark screen floods in over the old light one */
+html.tide-rise::view-transition-new(root) {
+  z-index: 2;
+  clip-path: var(--tide-clip);
+}
+/* draining: the old dark screen sinks away off the new light one */
+html.tide-drain::view-transition-old(root) {
+  z-index: 2;
+  clip-path: var(--tide-clip);
+}
+/* an animation must be running or the browser ends the transition at once */
+::view-transition-group(root) {
+  animation: swap-hold 60s linear;
+}
+@keyframes swap-hold {
+  to { opacity: 1; }
+}
+
+/* No colour fades underneath while the water moves. */
 html.theme-swapping,
 html.theme-swapping * {
   transition: none !important;

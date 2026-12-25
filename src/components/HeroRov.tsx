@@ -17,7 +17,7 @@ const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] 
 function model() {
   const pts: P[] = [];
   const put = (at: V, kind: Kind, hub?: V, axis?: V) =>
-    pts.push({ at, kind, hub, axis, sx: (Math.random() - 0.5) * 500, sy: (Math.random() - 0.5) * 380, vx: 0, vy: 0 });
+    pts.push({ at, kind, hub, axis, sx: (Math.random() - 0.5) * 300, sy: (Math.random() - 0.5) * 240, vx: 0, vy: 0 });
   const line = (a: V, b: V, kind: Kind = "frame", step = 3) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / step);
     for (let i = 0; i <= n; i++) put(add(a, add(b, a, -1), i / n), kind);
@@ -75,10 +75,12 @@ export function HeroRov() {
     const ctx = canvas.getContext("2d")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [W, H] = [340, 260];
+    const B = 90; // bleed around the box, so assembling particles never hit an edge
+    const area = canvas.parentElement!;
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = (W + B * 2) * dpr;
+    canvas.height = (H + B * 2) * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, B * dpr, B * dpr);
     const pts = model();
     let yaw = -0.6;
     let pitch = 0.42;
@@ -106,7 +108,7 @@ export function HeroRov() {
       }
       const t = reduce ? 1 : Math.min(1, (now - born) / 1600);
       const ease = 1 - (1 - t) ** 3;
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(-B, -B, W + B * 2, H + B * 2);
       const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
       for (const p of pts) {
         let at = p.at;
@@ -140,7 +142,7 @@ export function HeroRov() {
           p.sy += p.vy;
         }
         const s = (p.kind === "panel" ? 3 : p.kind === "frame" ? 2.4 : 2.1) * k;
-        ctx.globalAlpha = Math.max(0.2, Math.min(1, k * k * 1.05 - 0.15)) * (0.3 + 0.7 * ease);
+        ctx.globalAlpha = Math.max(0.2, Math.min(1, k * k * 1.05 - 0.15)) * ease;
         ctx.fillStyle = colors[p.kind];
         const off = t === 1 ? 1 : 1 - ease;
         ctx.fillRect(hx + p.sx * off - s / 2, hy + p.sy * off - s / 2, s, s);
@@ -153,7 +155,7 @@ export function HeroRov() {
     };
 
     const local = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
+      const r = area.getBoundingClientRect();
       mouse.x = ((e.clientX - r.left) / r.width) * W;
       mouse.y = ((e.clientY - r.top) / r.height) * H;
     };
@@ -163,22 +165,22 @@ export function HeroRov() {
       if (!drag) return;
       const dx = e.clientX - drag.x;
       yaw += dx * 0.009;
-      pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * 0.009));
+      pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.009));
       spin = dx * 0.0004;
       drag = { x: e.clientX, y: e.clientY };
       if (reduce) draw(5000);
     };
     const down = (e: PointerEvent) => {
       drag = { x: e.clientX, y: e.clientY };
-      canvas.setPointerCapture(e.pointerId);
+      area.setPointerCapture(e.pointerId);
     };
     const up = () => (drag = null);
     const leave = () => (mouse.x = mouse.y = -999);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
-    canvas.addEventListener("pointerleave", leave);
+    area.addEventListener("pointermove", move);
+    area.addEventListener("pointerdown", down);
+    area.addEventListener("pointerup", up);
+    area.addEventListener("pointercancel", up);
+    area.addEventListener("pointerleave", leave);
     theme();
     const watch = new MutationObserver(theme);
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -186,23 +188,27 @@ export function HeroRov() {
     return () => {
       cancelAnimationFrame(raf);
       watch.disconnect();
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", up);
-      canvas.removeEventListener("pointerleave", leave);
+      area.removeEventListener("pointermove", move);
+      area.removeEventListener("pointerdown", down);
+      area.removeEventListener("pointerup", up);
+      area.removeEventListener("pointercancel", up);
+      area.removeEventListener("pointerleave", leave);
     };
   }, []);
 
   return (
     <div>
-      <canvas
-        ref={ref}
-        data-live
+      <div
         role="img"
         aria-label="Interactive model of the underwater ROV. Drag to rotate."
-        className="h-[260px] w-[340px] cursor-grab touch-none active:cursor-grabbing"
-      />
+        className="relative h-[260px] w-[340px] cursor-grab touch-none active:cursor-grabbing"
+      >
+        <canvas
+          ref={ref}
+          data-live
+          className="pointer-events-none absolute -top-[90px] -left-[90px] h-[440px] w-[520px] max-w-none"
+        />
+      </div>
       <p className="tag mt-1 text-center">drag to rotate</p>
     </div>
   );
