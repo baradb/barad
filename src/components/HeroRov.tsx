@@ -106,7 +106,6 @@ export function HeroRov() {
     // opens as an isometric view from above (negative pitch looks down)
     let yaw = -Math.PI / 4;
     let pitch = -Math.atan(Math.SQRT1_2);
-    let spin = 0.00025;
     let drag: { x: number; y: number } | null = null;
     const mouse = { x: -999, y: -999 };
     let raf = 0;
@@ -125,8 +124,7 @@ export function HeroRov() {
       const dt = Math.min(50, now - (last || now));
       last = now;
       if (!drag && !reduce && now - born > 4000) { // hold the opening view a moment
-        yaw += spin * dt;
-        spin += (0.00025 - spin) * 0.02;
+        yaw += 0.00025 * dt;
       }
       const t = reduce ? 1 : Math.min(1, (now - born) / 1600);
       const ease = 1 - (1 - t) ** 3;
@@ -184,15 +182,18 @@ export function HeroRov() {
     const move = (e: PointerEvent) => {
       if (reduce && !drag) return;
       local(e);
+      // a release can go missing (menu, app switch), so trust the button itself
+      if (!(e.buttons & 1)) drag = null;
       if (!drag) return;
       const dx = e.clientX - drag.x;
       yaw += dx * 0.009;
       pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - drag.y) * 0.009));
-      spin = dx * 0.0004;
       drag = { x: e.clientX, y: e.clientY };
       if (reduce) draw(5000);
     };
     const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); // no text selection or native drag, which swallow the release
       drag = { x: e.clientX, y: e.clientY };
       area.setPointerCapture(e.pointerId);
     };
@@ -202,6 +203,8 @@ export function HeroRov() {
     area.addEventListener("pointerdown", down);
     area.addEventListener("pointerup", up);
     area.addEventListener("pointercancel", up);
+    area.addEventListener("lostpointercapture", up);
+    addEventListener("blur", up);
     area.addEventListener("pointerleave", leave);
     theme();
     const watch = new MutationObserver(theme);
@@ -214,6 +217,8 @@ export function HeroRov() {
       area.removeEventListener("pointerdown", down);
       area.removeEventListener("pointerup", up);
       area.removeEventListener("pointercancel", up);
+      area.removeEventListener("lostpointercapture", up);
+      removeEventListener("blur", up);
       area.removeEventListener("pointerleave", leave);
     };
   }, []);
