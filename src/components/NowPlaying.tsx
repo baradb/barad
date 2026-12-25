@@ -159,7 +159,7 @@ export function NowPlaying() {
     : "flex w-fit max-w-[min(20rem,calc(100vw-3rem))] flex-col justify-center rounded-2xl border border-rule bg-surface px-3.5 py-2.5 shadow-[0_6px_20px_-8px_var(--shadow)]";
 
   return (
-    <div className="mx-auto mt-auto w-full max-w-2xl px-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:fixed sm:right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:z-50 sm:mx-0 sm:w-auto sm:max-w-none sm:p-0">
+    <div data-pin-candidate className="mx-auto mt-auto w-full max-w-2xl px-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:fixed sm:right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:z-50 sm:mx-0 sm:w-auto sm:max-w-none sm:p-0">
       {track?.songUrl ? (
         <a
           href={track.songUrl}

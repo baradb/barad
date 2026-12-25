@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
+import { primeShot, shatterSwap } from "@/lib/shatter";
 
 type Theme = "light" | "dark";
 
@@ -21,65 +22,55 @@ function getServerSnapshot(): Theme {
 
 /**
  * Light/dark switch. The theme is applied before paint by the inline script in
- * the layout (no flash); clicking flips the class and remembers the choice.
- *
- * Swap animation: a solid overlay of the current background covers the screen, the
- * theme flips underneath it (so no paint frame can flash), then a circular hole
- * grows from the button to reveal the new theme in place. Spam-safe and flash-free;
- * the icon does a quick press bounce. Reduced-motion applies the theme instantly.
+ * the layout (no flash). Clicking shatters the screen into a black hole on the
+ * button (lib/shatter); reduced motion flips instantly.
  */
 export function ThemeToggle() {
   const btnRef = useRef<HTMLButtonElement>(null);
   const iconWrapRef = useRef<HTMLSpanElement>(null);
-  const busy = useRef(false);
+  const reverse = useRef<(() => void) | null>(null);
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  function apply(next: Theme) {
-    document.documentElement.classList.toggle("dark", next === "dark");
+  /** Reads the DOM, not React state, so rapid clicks never lose a flip. */
+  function flip() {
+    const dark = document.documentElement.classList.toggle("dark");
     try {
-      localStorage.setItem("theme", next);
+      localStorage.setItem("theme", dark ? "dark" : "light");
     } catch {
       /* storage blocked: the choice just won't persist */
     }
   }
 
-  function pressIcon() {
-    const el = iconWrapRef.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate(
+  /** The new icon springs out of the hole as it snaps shut. */
+  function popIcon() {
+    iconWrapRef.current?.animate(
       [
-        { transform: "scale(1) rotate(0deg)" },
-        { transform: "scale(0.6) rotate(-35deg)", offset: 0.35 },
-        { transform: "scale(1.15) rotate(12deg)", offset: 0.7 },
+        { transform: "scale(0) rotate(-200deg)" },
+        { transform: "scale(1.45) rotate(15deg)", offset: 0.7 },
         { transform: "scale(1) rotate(0deg)" },
       ],
-      { duration: 480, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+      { duration: 520, easing: "cubic-bezier(0.34, 1.4, 0.5, 1)" },
     );
   }
 
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prime = () => {
+    if (!reduced() && !reverse.current) void primeShot();
+  };
+
   function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    pressIcon();
+    // Clicking mid-animation turns the pixels round, as often as you like.
+    if (reverse.current) return reverse.current();
+    if (reduced()) return flip();
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Reduced motion, or an overlay already running → flip instantly (spam-safe).
-    if (reduce || busy.current) {
-      apply(next);
-      return;
-    }
-
-    const rect = btnRef.current?.getBoundingClientRect();
-    const cx = rect ? rect.left + rect.width / 2 : window.innerWidth - 40;
-    const cy = rect ? rect.top + rect.height / 2 : 40;
-
-    busy.current = true;
-    // Flash-proof reveal: cover the screen with a solid overlay of the CURRENT
-    // background, flip the theme underneath (hidden by the overlay, so no paint
-    // frame can flash), then grow a circular hole in the overlay from the button
-    // to reveal the new theme in place. No snapshots, no View Transitions.
-    circleReveal(cx, cy, () => apply(next), () => {
-      busy.current = false;
+    const rect = btnRef.current!.getBoundingClientRect();
+    let finished = false;
+    const turn = shatterSwap(rect.left + rect.width / 2, rect.top + rect.height / 2, flip, () => {
+      finished = true;
+      reverse.current = null;
+      popIcon();
     });
+    if (!finished) reverse.current = turn;
   }
 
   const isDark = theme === "dark";
@@ -89,11 +80,14 @@ export function ThemeToggle() {
       ref={btnRef}
       type="button"
       onClick={toggle}
+      onPointerEnter={prime}
+      onPointerDown={prime}
+      onFocus={prime}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={isDark}
       className="group relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-rule text-faint transition-colors hover:border-rule-strong hover:text-foreground"
     >
-      {/* Both icons share a wrapper that does the press bounce. */}
+      {/* Both icons share a wrapper that springs back after the swap. */}
       <span ref={iconWrapRef} className="relative inline-flex h-[18px] w-[18px] items-center justify-center" style={{ willChange: "transform" }}>
         <span
           className="absolute transition-all duration-300"
@@ -130,55 +124,4 @@ export function ThemeToggle() {
       </span>
     </button>
   );
-}
-
-/**
- * Covers the screen with a solid div of the CURRENT background colour, flips the
- * theme (hidden under the overlay), then grows a circular hole from (cx,cy) via a
- * radial mask to reveal the new theme in place. Uses a plain DOM element + WAAPI,
- * so it never snapshots the page and cannot flash. Cleans itself up.
- */
-function circleReveal(cx: number, cy: number, flip: () => void, done: () => void) {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const endR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 4;
-
-  // Snapshot the CURRENT (old) background colour before flipping.
-  const oldBg = getComputedStyle(document.body).backgroundColor ||
-    getComputedStyle(document.documentElement).backgroundColor;
-
-  const overlay = document.createElement("div");
-  overlay.style.cssText = [
-    "position:fixed",
-    "inset:0",
-    "z-index:9998",
-    "pointer-events:none",
-    `background:${oldBg}`,
-  ].join(";");
-  // Start with a tiny transparent hole at the button, grow it to cover the screen.
-  const mask = (r: number) =>
-    `radial-gradient(circle ${r}px at ${cx}px ${cy}px, transparent 99%, #000 100%)`;
-  overlay.style.webkitMaskImage = mask(0);
-  overlay.style.maskImage = mask(0);
-  document.body.appendChild(overlay);
-
-  // Flip the theme now — it's hidden under the opaque overlay, so no flash.
-  flip();
-
-  const DUR = 620;
-  let start = 0;
-  function frame(now: number) {
-    start ||= now;
-    const p = Math.min(1, (now - start) / DUR);
-    const eased = 1 - (1 - p) ** 2; // ease-out
-    const r = eased * endR;
-    overlay.style.webkitMaskImage = mask(r);
-    overlay.style.maskImage = mask(r);
-    if (p < 1) requestAnimationFrame(frame);
-    else {
-      overlay.remove();
-      done();
-    }
-  }
-  requestAnimationFrame(frame);
 }

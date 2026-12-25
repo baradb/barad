@@ -89,13 +89,15 @@ export function CursorAura() {
       <div
         ref={ringRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[60] h-8 w-8 rounded-full border border-accent/60 opacity-0 transition-opacity duration-200"
+        data-no-capture
+        className="pointer-events-none fixed left-0 top-0 z-[10001] h-8 w-8 rounded-full border border-accent/60 opacity-0 transition-opacity duration-200"
         style={{ willChange: "transform", mixBlendMode: "normal" }}
       />
       <div
         ref={dotRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[60] h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200"
+        data-no-capture
+        className="pointer-events-none fixed left-0 top-0 z-[10001] h-1.5 w-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200"
         style={{ willChange: "transform" }}
       />
     </>
