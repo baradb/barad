@@ -96,6 +96,7 @@ export function HeroRov() {
     const ctx = canvas.getContext("2d")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [W, H] = [340, 260];
+    const ASSEMBLE = 1600; // ms for the particles to gather
     const B = 90; // bleed around the box, so assembling particles never hit an edge
     const area = canvas.parentElement!;
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -123,10 +124,10 @@ export function HeroRov() {
       born ||= now;
       const dt = Math.min(50, now - (last || now));
       last = now;
-      if (!drag && !reduce && now - born > 4000) { // hold the opening view a moment
+      if (!drag && !reduce && now - born > ASSEMBLE / 2) { // starts turning halfway through assembling
         yaw += 0.00025 * dt;
       }
-      const t = reduce ? 1 : Math.min(1, (now - born) / 1600);
+      const t = reduce ? 1 : Math.min(1, (now - born) / ASSEMBLE);
       const ease = 1 - (1 - t) ** 3;
       ctx.clearRect(-B, -B, W + B * 2, H + B * 2);
       const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
