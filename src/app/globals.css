@@ -250,3 +250,21 @@ html.theme-swapping,
 html.theme-swapping * {
   transition: none !important;
 }
+
+/* Knots on the experience tether (components/Tether). */
+@media (min-width: 64rem) {
+  [data-stop]::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: calc(-2.5rem - 4px);
+    width: 9px;
+    height: 9px;
+    background: var(--background);
+    border: 1px solid var(--rule-strong);
+  }
+  [data-stop][data-reached]::before {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+}
