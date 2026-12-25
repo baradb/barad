@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Plays a soft click on every click anywhere on the page, from
- * /sound/tap.wav. The bytes are fetched on mount and decoded on the first
+ * /sound/pop.wav. The bytes are fetched on mount and decoded on the first
  * click (browsers only allow audio from a user gesture), then replayed from a
  * shared buffer so rapid clicks overlap cleanly. Renders nothing.
  */
@@ -20,7 +20,7 @@ export function ClickSound() {
     let bytes: ArrayBuffer | null = null;
 
     // Fetch the file bytes up front so the first click can decode and play at once.
-    fetch("/sound/tap.wav")
+    fetch("/sound/pop.wav")
       .then((r) => r.arrayBuffer())
       .then((b) => (bytes = b))
       .catch(() => {});
